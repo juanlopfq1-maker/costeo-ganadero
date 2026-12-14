@@ -1,0 +1,1122 @@
+<p>prueba</p>
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Costeo ganadero</title>
+<meta name="description" content="Calculadora de costos para una finca ganadera con dos secciones: lechería y cría de terneros de carne. Se ingresan variables del hato, ingresos y gastos, y se ve el costo por litro o por kilo con su desglose en porcentajes. Incluye tablas tipo Excel para ventas de animales, depreciación de animales y pesajes. Estilo verde sobrio, pensada para el celular.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef1ee;--card:#fff;--ink:#14231d;--muted:#58675f;--line:#d6ded8;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1814;--card:#16231d;--ink:#e7f0ea;--muted:#9bb0a4;--line:#27382f;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1814;--card:#16231d;--ink:#e7f0ea;--muted:#9bb0a4;--line:#27382f;color-scheme:dark}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Archivo",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;padding-bottom:calc(72px + env(safe-area-inset-bottom,0px))}
+[hidden]{display:none!important}
+#hL,#hT{display:block}
+.nav{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;gap:6px;padding:8px 10px calc(8px + env(safe-area-inset-bottom,0px));background:var(--card);border-top:1px solid var(--line)}
+.nav button{flex:1;font:inherit;font-weight:600;font-size:.95rem;color:var(--muted);background:transparent;border:1px solid var(--line);border-radius:10px;padding:11px 8px;cursor:pointer}
+.nav button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.nav button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+</style>
+</head>
+<body>
+<div id="hL"></div>
+<div id="hT" hidden></div>
+<nav class="nav" aria-label="Cambiar de calculadora"><button type="button" id="nL" class="on" aria-pressed="true">Lechería</button><button type="button" id="nT" aria-pressed="false">Terneros de carne</button></nav>
+<template id="tplL"><style>
+:host{display:block;
+  --bg:#edf1ed; --card:#ffffff; --ink:#14231d; --muted:#58675f; --line:#d6ded8; --field:#f4f7f4;
+  --pasto:#2b6a49; --pasto-bg:#dbeade; --ambar:#b3730d; --azul:#2f5f9e; --rojo:#b42318; --rojo-bg:#fbe4e1;
+  color-scheme:light;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :host(:not([data-theme="light"])){
+    --bg:#0e1814; --card:#16231d; --ink:#e7f0ea; --muted:#9bb0a4; --line:#27382f; --field:#1c2c25;
+    --pasto:#73cf9c; --pasto-bg:#1d3a2b; --ambar:#e2ae55; --azul:#7fb0ea; --rojo:#ff8a7a; --rojo-bg:#3a1f1b;
+    color-scheme:dark;
+  }
+}
+:host([data-theme="dark"]){
+  --bg:#0e1814; --card:#16231d; --ink:#e7f0ea; --muted:#9bb0a4; --line:#27382f; --field:#1c2c25;
+  --pasto:#73cf9c; --pasto-bg:#1d3a2b; --ambar:#e2ae55; --azul:#7fb0ea; --rojo:#ff8a7a; --rojo-bg:#3a1f1b;
+  color-scheme:dark;
+}
+*,*::before,*::after{box-sizing:border-box}
+.root{min-height:100vh;
+  margin:0; background:var(--bg); color:var(--ink);
+  font-family:"Archivo",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  font-size:16px; line-height:1.45; -webkit-text-size-adjust:100%;
+}
+.wrap{max-width:560px; margin:0 auto; padding:14px 14px 48px}
+.num{font-variant-numeric:tabular-nums}
+
+/* barra fija con el resultado */
+.mini{
+  position:sticky; top:env(safe-area-inset-top,0px); z-index:5;
+  max-width:560px; margin:0 auto; padding:8px 16px;
+  display:flex; justify-content:space-between; gap:12px; align-items:baseline;
+  background:var(--ink); color:var(--bg); border-radius:0 0 12px 12px;
+  transform:translateY(-130%); transition:transform .18s ease; font-size:.95rem;
+}
+.mini.show{transform:none}
+.mini b{font-weight:700; font-variant-numeric:tabular-nums}
+
+.card{background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px; margin-top:12px}
+.card h2{margin:0 0 2px; font-size:1.05rem; font-weight:700}
+.sub{margin:0 0 10px; color:var(--muted); font-size:.88rem}
+
+/* resultado principal */
+.hero{margin-top:0; padding:18px 16px 16px}
+.hero h1{margin:0; font-size:1rem; font-weight:600; color:var(--muted)}
+.big{
+  font-size:clamp(3.2rem,17vw,4.6rem); line-height:1; font-weight:800; font-stretch:78%;
+  letter-spacing:-.02em; margin:6px 0 2px; font-variant-numeric:tabular-nums;
+}
+.big small{font-size:1rem; font-weight:500; font-stretch:100%; letter-spacing:0; color:var(--muted); margin-left:6px}
+.verdict{margin:6px 0 14px; font-weight:600}
+.verdict.ok{color:var(--pasto)} .verdict.bad{color:var(--rojo)}
+.stats{display:grid; grid-template-columns:repeat(3,1fr); gap:8px}
+.stat{background:var(--field); border-radius:10px; padding:9px 10px}
+.stat span{display:block; font-size:.78rem; color:var(--muted)}
+.stat b{display:block; font-size:1.08rem; font-variant-numeric:tabular-nums}
+.stat b.pos{color:var(--pasto)} .stat b.neg{color:var(--rojo)}
+
+.switch{display:flex; justify-content:space-between; align-items:center; gap:12px; margin-top:14px; padding-top:12px; border-top:1px solid var(--line); font-size:.92rem}
+.switch.sw2{margin-top:0; padding-top:10px}
+.switch input{width:22px; height:22px; accent-color:var(--pasto); flex:none}
+
+/* desglose */
+.bk{list-style:none; margin:8px 0 0; padding:0}
+.bk li{padding:9px 0; border-top:1px solid var(--line)}
+.bk li:first-child{border-top:0}
+.bk .top{display:flex; justify-content:space-between; align-items:baseline; gap:10px}
+.bk .pct{font-weight:700; font-variant-numeric:tabular-nums}
+.bk .cop{color:var(--muted); font-size:.85rem; margin-left:6px; font-variant-numeric:tabular-nums}
+.track{height:8px; background:var(--field); border-radius:99px; margin-top:6px; overflow:hidden}
+.track i{display:block; height:100%; background:var(--pasto); border-radius:99px; min-width:2px}
+.track i.dep{background:var(--ambar)}
+.track i.fin{background:var(--azul)}
+.track i.own{background:var(--muted)}
+.key{display:flex; flex-wrap:wrap; gap:6px 14px; font-size:.8rem; color:var(--muted); margin-top:10px}
+.key span::before{content:""; display:inline-block; width:10px; height:10px; border-radius:3px; background:var(--pasto); margin-right:6px}
+.key span.d::before{background:var(--ambar)}
+.key span.f::before{background:var(--azul)}
+.key span.o::before{background:var(--muted)}
+
+/* listas simples */
+.kv{margin:6px 0 0; padding:0; list-style:none}
+.kv li{display:flex; justify-content:space-between; gap:12px; padding:8px 0; border-top:1px solid var(--line)}
+.kv li:first-child{border-top:0}
+.kv b{font-variant-numeric:tabular-nums; text-align:right}
+
+/* entradas */
+.row{display:flex; justify-content:space-between; align-items:center; gap:12px; padding:9px 0; border-top:1px solid var(--line)}
+.row:first-of-type{border-top:0}
+.row label{flex:1; font-size:.95rem; line-height:1.3}
+.row label small{display:block; color:var(--muted); font-size:.78rem}
+.fld{display:flex; align-items:center; gap:6px; background:var(--field); border:1px solid var(--line); border-radius:9px; padding:0 10px}
+.fld:focus-within{outline:2px solid var(--pasto); outline-offset:1px}
+.fld input{
+  width:6.4em; border:0; background:transparent; color:var(--ink); text-align:right;
+  font:inherit; font-size:16px; font-variant-numeric:tabular-nums; padding:9px 0; outline:none; min-width:0;
+}
+.fld .u{color:var(--muted); font-size:.74rem; white-space:nowrap}
+
+select{max-width:100%}
+.fld select{border:0; background:transparent; color:var(--ink); font:inherit; font-size:16px; padding:9px 0; outline:none; cursor:pointer}
+.debt{border:1px solid var(--line); border-radius:12px; padding:4px 12px 8px; margin-top:12px}
+.debt-head{display:flex; gap:8px; align-items:center; padding:8px 0}
+.dname{flex:1; min-width:0; font:inherit; font-size:16px; font-weight:600; color:var(--ink); background:var(--field); border:1px solid var(--line); border-radius:9px; padding:9px 10px}
+.dname:focus-visible{outline:2px solid var(--pasto); outline-offset:1px}
+.rm{font:inherit; font-size:.85rem; color:var(--rojo); background:transparent; border:1px solid var(--line); border-radius:9px; padding:9px 12px; min-height:40px; cursor:pointer}
+.add{width:100%; margin-top:12px; padding:12px; font:inherit; font-weight:600; color:var(--pasto); background:transparent; border:1.5px dashed var(--pasto); border-radius:10px; cursor:pointer}
+.rm:focus-visible,.add:focus-visible{outline:2px solid var(--pasto); outline-offset:2px}
+.debt .kv li{font-size:.88rem; padding:6px 0}
+.warn{margin:4px 0 2px; color:var(--rojo); font-size:.82rem; font-weight:600}
+.total{margin-top:14px}
+button.reset{
+  width:100%; margin-top:14px; padding:12px; font:inherit; font-weight:600; color:var(--ink);
+  background:transparent; border:1px solid var(--line); border-radius:10px; cursor:pointer;
+}
+button.reset:focus-visible{outline:2px solid var(--pasto); outline-offset:2px}
+.foot{margin:14px 4px 0; color:var(--muted); font-size:.8rem}
+[hidden]{display:none!important}
+.pos{color:var(--pasto)}.neg{color:var(--rojo)}
+.tabs{display:flex;gap:6px;background:var(--field);border:1px solid var(--line);border-radius:12px;padding:4px;margin-bottom:12px}
+.tabs button{flex:1;font:inherit;font-weight:600;color:var(--muted);background:transparent;border:0;border-radius:9px;padding:10px;cursor:pointer}
+.tabs button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.15)}
+.xl{overflow-x:auto;margin-top:8px}.xl table{border-collapse:collapse;min-width:560px;width:100%;font-variant-numeric:tabular-nums}
+.xl th{background:var(--field);font-size:.78rem;font-weight:600;padding:8px 6px;text-align:left;border:1px solid var(--line)}
+.xl td{border:1px solid var(--line);padding:0}.xl td.c{padding:9px 8px;text-align:right;white-space:nowrap}
+.xl td input,.xl td select{width:100%;min-width:0;border:0;background:transparent;color:var(--ink);font:inherit;font-size:16px;padding:9px 6px;outline:none}
+.xl td input:focus,.xl td select:focus{background:var(--field);box-shadow:inset 0 0 0 2px var(--pasto)}
+.xl .x{width:100%;border:0;border-radius:0;padding:9px 0;font-size:1.1rem}
+.bt{display:flex;gap:8px}.bt button{flex:1}
+@media (prefers-reduced-motion:reduce){.mini{transition:none}}
+</style><div class="root">
+<div class="mini" id="mini" aria-hidden="true">
+  <span>Costo por litro <b id="miniCost">—</b></span>
+  <span>Margen <b id="miniMargin">—</b></span>
+</div>
+
+<main class="wrap">
+  <div class="tabs"><button type="button" id="tC" class="on">Costeo</button><button type="button" id="tV">Ventas</button><button type="button" id="tA">Animales</button></div>
+  <div id="vC">
+  <section class="card hero" id="hero">
+    <h1>Costo por litro de leche</h1>
+    <div class="big" id="costL">—<small>COP/L</small></div>
+    <div class="verdict" id="verdict"></div>
+    <div class="stats">
+      <div class="stat"><span>Precio neto</span><b id="sPrecio">—</b></div>
+      <div class="stat"><span>Margen por litro</span><b id="sMargenL">—</b></div>
+      <div class="stat"><span>Margen del mes</span><b id="sMargenMes">—</b></div>
+    </div>
+    <label class="switch">
+      <span>Incluir depreciaciones</span>
+      <input type="checkbox" id="inclDep" checked>
+    </label>
+    <label class="switch sw2">
+      <span>Incluir gastos financieros</span>
+      <input type="checkbox" id="inclFin" checked>
+    </label>
+    <label class="switch sw2">
+      <span>Incluir costos del dueño (trabajo, tierra, capital)</span>
+      <input type="checkbox" id="inclOwn" checked>
+    </label>
+  </section>
+
+  <section class="card">
+    <h2>¿En qué se va el costo?</h2>
+    <p class="sub" id="bkSub"></p>
+    <ul class="bk" id="bk"></ul>
+    <div class="key"><span>Costo de operar</span><span class="d">Depreciaciones</span><span class="f">Gastos financieros</span><span class="o">Costos del dueño</span></div>
+  </section>
+
+  <section class="card">
+    <h2>Producción y punto de equilibrio</h2>
+    <div class="row">
+      <label for="f_ha">Hectáreas en pastoreo<small>Área que sostiene al hato</small></label>
+      <div class="fld"><input id="f_ha" type="number" inputmode="decimal" step="0.1" min="0"><span class="u">ha</span></div>
+    </div>
+    <ul class="kv" id="eq"></ul>
+  </section>
+
+  <section class="card">
+    <h2>Flujo de caja del mes</h2>
+    <p class="sub">Plata que entra y sale. Las depreciaciones y los costos del dueño no son salida de caja.</p>
+    <ul class="kv" id="caja"></ul>
+  </section>
+
+  <section class="card">
+    <h2>Indicadores de control</h2>
+    <ul class="kv" id="kpi"></ul>
+  </section>
+
+  <section class="card">
+    <h2>Qué pasa si cambia algo</h2>
+    <p class="sub">Efecto sobre el costo por litro, moviendo una variable a la vez.</p>
+    <ul class="kv" id="sens"></ul>
+  </section>
+
+  <div id="inputs"></div>
+  <div id="debts"></div>
+
+  <button class="reset" id="reset" type="button">Volver a los valores del modelo</button>
+  <p class="foot">Valores iniciales tomados del modelo Finca Triángulo (año 2027). Los rubros nuevos arrancan en $0 para que los llenes con los datos de tu finca.</p>
+  </div>
+  <div id="vV" hidden>
+    <section class="card" style="margin-top:0"><h2>Ventas de animales</h2>
+      <p class="sub">Terneros, terneras y vacas de descarte vendidos en los últimos 12 meses.</p>
+      <ul class="kv" id="vRes"></ul>
+      <button class="add" id="vApply" type="button">Usar estas ventas en la calculadora</button>
+      <p class="foot" id="vMsg" role="status"></p></section>
+    <section class="card"><h2>Registro de ventas</h2>
+      <p class="sub">Un renglón por animal vendido. El total es peso por precio del kg. Si vendes por cabeza, pon el peso en 1 y el precio de la cabeza.</p>
+      <div class="xl"><table id="vT"></table></div><p class="sub" id="vE"></p>
+      <div class="bt"><button class="add" id="vAdd" type="button">Agregar venta</button><button class="add" id="vCsv" type="button">Descargar CSV</button></div></section>
+  </div>
+  <div id="vA" hidden>
+    <section class="card" style="margin-top:0"><h2>Depreciación de animales</h2>
+      <p class="sub">Cada animal se deprecia en línea recta, desde su fecha de compra hasta el final de su vida productiva. La calculadora usa la suma de la depreciación mensual.</p>
+      <ul class="kv" id="aRes"></ul><p class="foot" id="aMsg" role="status"></p></section>
+    <section class="card"><h2>Registro de animales</h2>
+      <div class="xl"><table id="aT"></table></div><p class="sub" id="aE"></p>
+      <div class="bt"><button class="add" id="aAdd" type="button">Agregar animal</button><button class="add" id="aCsv" type="button">Descargar CSV</button></div>
+      <p class="foot">Los datos se guardan en este navegador. Descarga el CSV de vez en cuando como respaldo.</p></section>
+  </div>
+</main>
+
+</div></template>
+<template id="tplT"><style>
+:host{display:block;--bg:#f3efe9;--card:#fff;--ink:#231a14;--muted:#6b5d52;--line:#e0d8cf;--field:#f7f4f0;--ac:#8a4b2a;--ok:#2b6a49;--ambar:#b3730d;--azul:#2f5f9e;--rojo:#b42318;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:host(:not([data-theme="light"])){--bg:#17120e;--card:#211a15;--ink:#f0e8df;--muted:#b3a597;--line:#35291f;--field:#2a2018;--ac:#e0a07a;--ok:#73cf9c;--ambar:#e2ae55;--azul:#7fb0ea;--rojo:#ff8a7a;color-scheme:dark}}
+:host([data-theme="dark"]){--bg:#17120e;--card:#211a15;--ink:#f0e8df;--muted:#b3a597;--line:#35291f;--field:#2a2018;--ac:#e0a07a;--ok:#73cf9c;--ambar:#e2ae55;--azul:#7fb0ea;--rojo:#ff8a7a;color-scheme:dark}
+*,*::before,*::after{box-sizing:border-box}
+.root{min-height:100vh;margin:0;background:var(--bg);color:var(--ink);font-family:"Archivo",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-size:16px;line-height:1.45;-webkit-text-size-adjust:100%}
+.wrap{max-width:560px;margin:0 auto;padding:14px 14px 48px}
+.mini{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;max-width:560px;margin:0 auto;padding:8px 16px;display:flex;justify-content:space-between;gap:12px;background:var(--ink);color:var(--bg);border-radius:0 0 12px 12px;transform:translateY(-130%);transition:transform .18s ease;font-size:.95rem}
+.mini.show{transform:none}.mini b{font-variant-numeric:tabular-nums}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:12px}
+.card h2{margin:0 0 2px;font-size:1.05rem}.sub{margin:0 0 10px;color:var(--muted);font-size:.88rem}
+.hero{margin-top:0;padding:18px 16px 16px}.hero h1{margin:0;font-size:1rem;font-weight:600;color:var(--muted)}
+.big{font-size:clamp(3rem,16vw,4.4rem);line-height:1;font-weight:800;font-stretch:78%;letter-spacing:-.02em;margin:6px 0 2px;font-variant-numeric:tabular-nums}
+.big small{font-size:1rem;font-weight:500;font-stretch:100%;letter-spacing:0;color:var(--muted);margin-left:6px}
+.verdict{margin:6px 0 14px;font-weight:600}.ok{color:var(--ok)}.bad{color:var(--rojo)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{background:var(--field);border-radius:10px;padding:9px 10px}.stat span{display:block;font-size:.78rem;color:var(--muted)}.stat b{display:block;font-size:1.05rem;font-variant-numeric:tabular-nums}
+.switch{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line);font-size:.92rem}.switch.s2{margin-top:0;padding-top:10px;border-top:0}
+.switch input{width:22px;height:22px;accent-color:var(--ac);flex:none}
+.bk{list-style:none;margin:8px 0 0;padding:0}.bk li{padding:9px 0;border-top:1px solid var(--line)}.bk li:first-child{border-top:0}
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:10px}.pct{font-weight:700;font-variant-numeric:tabular-nums}.cop{color:var(--muted);font-size:.85rem;margin-left:6px;font-variant-numeric:tabular-nums}
+.track{height:8px;background:var(--field);border-radius:99px;margin-top:6px;overflow:hidden}.track i{display:block;height:100%;background:var(--ac);border-radius:99px;min-width:2px}.track i.dep{background:var(--ambar)}.track i.fin{background:var(--azul)}
+.key{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.8rem;color:var(--muted);margin-top:10px}.key span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--ac);margin-right:6px}.key .d::before{background:var(--ambar)}.key .f::before{background:var(--azul)}
+.kv{margin:6px 0 0;padding:0;list-style:none}.kv li{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--line)}.kv li:first-child{border-top:0}.kv b{font-variant-numeric:tabular-nums;text-align:right}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px 0;border-top:1px solid var(--line)}.row:first-of-type{border-top:0}
+.row label{flex:1;font-size:.95rem;line-height:1.3}.row label small{display:block;color:var(--muted);font-size:.78rem}
+.fld{display:flex;align-items:center;gap:6px;background:var(--field);border:1px solid var(--line);border-radius:9px;padding:0 10px}.fld:focus-within{outline:2px solid var(--ac);outline-offset:1px}
+.fld input{width:6.4em;min-width:0;border:0;background:transparent;color:var(--ink);text-align:right;font:inherit;font-size:16px;font-variant-numeric:tabular-nums;padding:9px 0;outline:none}
+.fld select{border:0;background:transparent;color:var(--ink);font:inherit;font-size:16px;padding:9px 0;outline:none}.u{color:var(--muted);font-size:.74rem;white-space:nowrap}
+.debt{border:1px solid var(--line);border-radius:12px;padding:4px 12px 8px;margin-top:12px}.dh{display:flex;gap:8px;align-items:center;padding:8px 0}
+.dname{flex:1;min-width:0;font:inherit;font-size:16px;font-weight:600;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:9px;padding:9px 10px}
+.rm{font:inherit;font-size:.85rem;color:var(--rojo);background:transparent;border:1px solid var(--line);border-radius:9px;padding:9px 12px;min-height:40px;cursor:pointer}
+.add,.reset{width:100%;margin-top:12px;padding:12px;font:inherit;font-weight:600;border-radius:10px;cursor:pointer;background:transparent}.add{color:var(--ac);border:1.5px dashed var(--ac)}.reset{color:var(--ink);border:1px solid var(--line);margin-top:14px}
+button:focus-visible,.dname:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.debt .kv li{font-size:.88rem;padding:6px 0}.warn{margin:4px 0 2px;color:var(--rojo);font-size:.82rem;font-weight:600}.total{margin-top:14px}
+.foot{margin:14px 4px 0;color:var(--muted);font-size:.8rem}
+[hidden]{display:none!important}
+.tabs{display:flex;gap:6px;background:var(--field);border:1px solid var(--line);border-radius:12px;padding:4px;margin-bottom:12px}
+.tabs button{flex:1;font:inherit;font-weight:600;color:var(--muted);background:transparent;border:0;border-radius:9px;padding:10px;cursor:pointer}
+.tabs button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.15)}
+.xl{overflow-x:auto;margin-top:8px}.xl table{border-collapse:collapse;min-width:560px;width:100%;font-variant-numeric:tabular-nums}
+.xl th{background:var(--field);font-size:.78rem;font-weight:600;padding:8px 6px;text-align:left;border:1px solid var(--line)}
+.xl td{border:1px solid var(--line);padding:0}.xl td.c{padding:9px 8px;text-align:right;white-space:nowrap}
+.xl td input,.xl td select{width:100%;min-width:0;border:0;background:transparent;color:var(--ink);font:inherit;font-size:16px;padding:9px 6px;outline:none}
+.xl td input:focus,.xl td select:focus{background:var(--field);box-shadow:inset 0 0 0 2px var(--ac)}
+.xl .x{width:100%;border:0;border-radius:0;padding:9px 0;font-size:1.1rem}.neg{color:var(--rojo)}
+.bt{display:flex;gap:8px}.bt button{flex:1}
+@media (prefers-reduced-motion:reduce){.mini{transition:none}}
+</style><div class="root">
+<div class="mini" id="mini" aria-hidden="true"><span>Costo por kg <b id="mC">—</b></span><span>Margen <b id="mM">—</b></span></div>
+<main class="wrap">
+  <div class="tabs"><button type="button" id="tC" class="on">Costeo</button><button type="button" id="tP">Pesajes</button></div>
+  <div id="vC">
+  <section class="card hero" id="hero">
+    <h1>Costo por kg de carne en pie</h1>
+    <div class="big" id="cost">—<small>COP/kg</small></div>
+    <div class="verdict" id="verdict"></div>
+    <div class="stats">
+      <div class="stat"><span>Precio promedio</span><b id="sP">—</b></div>
+      <div class="stat"><span>Margen por kg</span><b id="sK">—</b></div>
+      <div class="stat"><span>Margen del año</span><b id="sA">—</b></div>
+    </div>
+    <label class="switch"><span>Incluir depreciaciones</span><input type="checkbox" id="inclDep"></label>
+    <label class="switch s2"><span>Incluir gastos financieros</span><input type="checkbox" id="inclFin"></label>
+  </section>
+  <section class="card"><h2>¿En qué se va el costo?</h2><p class="sub" id="bkSub"></p><ul class="bk" id="bk"></ul>
+    <div class="key"><span>Costo de operar</span><span class="d">Depreciaciones</span><span class="f">Gastos financieros</span></div></section>
+  <section class="card"><h2>Ciclo, producción y equilibrio</h2><ul class="kv" id="eq"></ul></section>
+  <section class="card"><h2>Qué pasa si cambia algo</h2><p class="sub">Efecto sobre el costo por kg, moviendo una variable a la vez.</p><ul class="kv" id="sens"></ul></section>
+  <div id="inputs"></div>
+  <div id="debts"></div>
+  <button class="reset" id="reset" type="button">Volver a los valores de referencia</button>
+  <p class="foot">El sistema parte del nacimiento del ternero o ternera y llega hasta el peso de salida. Los valores iniciales son de referencia, no vienen de tu modelo lechero: cámbialos por los de tu finca. Un animal que muere se cuenta con el costo del ternero y la mitad de la alimentación y sanidad del ciclo.</p>
+  </div>
+  <div id="vP" hidden>
+    <section class="card" style="margin-top:0"><h2>Ganancia real de peso</h2>
+      <p class="sub">Sale de tus pesajes. Un intervalo que empieza por debajo del peso al destete cuenta como cría; los demás, como levante.</p>
+      <ul class="kv" id="pRes"></ul>
+      <button class="add" id="pApply" type="button">Usar estos valores en la calculadora</button>
+      <p class="foot" id="pMsg" role="status"></p></section>
+    <section class="card"><h2>Registro de pesajes</h2>
+      <p class="sub">Un renglón por pesaje. Cada animal se compara con su pesaje anterior.</p>
+      <div class="xl"><table id="pT"></table></div><p class="sub" id="pE"></p>
+      <div class="bt"><button class="add" id="pAdd" type="button">Agregar pesaje</button><button class="add" id="pSort" type="button">Ordenar</button><button class="add" id="pCsv" type="button">Descargar CSV</button></div>
+      <p class="foot">Los datos se guardan en este navegador. Descarga el CSV de vez en cuando como respaldo.</p></section>
+  </div>
+</main>
+</div></template>
+<script>
+window.__dl=async function(){
+  try{if(window.claude){var d=await window.claude.use('downloads');if(d)return d;}}catch(e){}
+  return {save:async function(o){var u=URL.createObjectURL(new Blob(['\ufeff',o.data],{type:'text/csv;charset=utf-8'}));var a=document.createElement('a');a.href=u;a.download=o.filename;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u);},1500);}};
+};
+</script>
+<script>
+(function(){
+  function mk(root){return {
+    getElementById:function(i){return root.getElementById(i);},
+    querySelector:function(s){return root.querySelector(s);},
+    querySelectorAll:function(s){return root.querySelectorAll(s);},
+    createElement:function(t){return document.createElement(t);}};}
+  [['hL','tplL','__dL'],['hT','tplT','__dT']].forEach(function(x){
+    var r=document.getElementById(x[0]).attachShadow({mode:'open'});
+    r.appendChild(document.getElementById(x[1]).content.cloneNode(true));
+    window[x[2]]=mk(r);});
+  var nL=document.getElementById('nL'),nT=document.getElementById('nT');
+  function show(w){
+    document.getElementById('hL').hidden=w!=='L';document.getElementById('hT').hidden=w!=='T';
+    nL.classList.toggle('on',w==='L');nT.classList.toggle('on',w==='T');
+    nL.setAttribute('aria-pressed',w==='L');nT.setAttribute('aria-pressed',w==='T');
+    window.scrollTo(0,0);window.dispatchEvent(new Event('scroll'));}
+  nL.addEventListener('click',function(){show('L');});nT.addEventListener('click',function(){show('T');});
+})();
+</script>
+<script>
+(function(document){
+  var KEY = 'costeo_lecheria_v1';
+  var DEFAULTS = {
+    vacas:14, prod:11, ha:4.2, lVaca:17.86, dias:30.4,
+    precio:2132, desc:0,
+    kgConc:4.46, precioKg:2450,
+    operarios:1, salario:1820941, carga:46.7, extras:230000,
+    arriendo:1600000, fert:950000, gen:600000, med:200000, servExt:450000,
+    comb:350000, mant:100000, maq:0, servicios:150000, otro:700000,
+    kgPorL:0, bonif:0, novillas:0, cNov:0, terneras:0, cTer:0, nTM:0, pTM:0, nTH:0, pTH:0, nDes:0,
+    forraje:0, praderas:0, energia:0, insOrd:0, transL:0, calidad:0, asist:0, seguros:0, predial:0, admin:0,
+    trabOwn:0, tierraOwn:0, capInv:0, tasaCap:0,
+    depEq:849389, nAn:14, valAn:4600000, salvAn:1800000, vidaAn:5,
+    inclDep:true, inclFin:true, inclOwn:true, finModo:'interes', deudas:[]
+  };
+  var GROUPS = [
+    {t:'Hato y producción', f:[
+      ['vacas','Vacas en el hato (total)','vacas','1','Incluye las secas'],
+      ['prod','Vacas en producción (en ordeño)','vacas','1'],
+      ['lVaca','Litros por vaca en producción, por día','L/día','0.1'],
+      ['dias','Días a costear','días','0.1','Mes promedio: 30,4']
+    ]},
+    {t:'Venta', f:[
+      ['precio','Precio de la leche','COP/L','10'],
+      ['bonif','Bonificación por calidad','COP/L','1','Grasa, proteína, bacteriología, células somáticas'],
+      ['desc','Descuentos sobre la venta','%','0.1','Retención, transporte, etc.']
+    ]},
+    {t:'Alimentación', f:[
+      ['kgConc','Concentrado por vaca en producción','kg/día','0.1'],
+      ['kgPorL','Concentrado por litro producido','kg/L','0.01','Si lo llenas, reemplaza el dato por vaca'],
+      ['precioKg','Precio del concentrado','COP/kg','10']
+    ]},
+    {t:'Mano de obra', f:[
+      ['operarios','Operarios','pers.','1'],
+      ['salario','Salario base por operario','COP/mes','1000'],
+      ['carga','Carga prestacional','%','0.1','Pensión, salud, parafiscales, prima, cesantías'],
+      ['extras','Bonificación y dominicales','COP/mes','1000','Por operario']
+    ]},
+    {t:'Gastos del mes', f:[
+      ['arriendo','Arriendo','COP/mes','1000'],
+      ['fert','Fertilización de potreros','COP/mes','1000'],
+      ['gen','Genética','COP/mes','1000'],
+      ['med','Medicamentos y sanidad','COP/mes','1000'],
+      ['servExt','Servicios externos','COP/mes','1000'],
+      ['comb','Combustible','COP/mes','1000'],
+      ['mant','Mantenimiento','COP/mes','1000'],
+      ['maq','Maquinaria','COP/mes','1000','Alquiler de tractor, horas de máquina, repuestos'],
+      ['servicios','Servicios públicos','COP/mes','1000'],
+      ['otro','Otros','COP/mes','1000'],
+      ['forraje','Forraje conservado (ensilaje, heno)','COP/mes','1000'],
+      ['praderas','Riego y renovación de praderas','COP/mes','1000'],
+      ['energia','Energía del ordeño y el enfriamiento','COP/mes','1000'],
+      ['insOrd','Insumos de ordeño','COP/mes','1000','Detergentes, sellador de pezones'],
+      ['transL','Transporte de la leche','COP/mes','1000'],
+      ['calidad','Análisis de calidad de la leche','COP/mes','1000'],
+      ['asist','Asistencia técnica y veterinario','COP/mes','1000'],
+      ['seguros','Seguros','COP/mes','1000'],
+      ['predial','Impuesto predial','COP/mes','1000','Valor anual dividido en 12'],
+      ['admin','Administración y contador','COP/mes','1000']
+    ]},
+    {t:'Reposición y hato completo', f:[
+      ['novillas','Novillas de reposición','animales','1'],
+      ['cNov','Costo mensual por novilla','COP/mes','1000','Alimentación, sanidad y pasto'],
+      ['terneras','Terneras y terneros en cría','animales','1'],
+      ['cTer','Costo mensual por ternera o ternero','COP/mes','1000']
+    ]},
+    {t:'Otros ingresos', f:[
+      ['nTM','Terneros machos vendidos al año','cab.','1'],
+      ['pTM','Precio por ternero macho','COP','10000'],
+      ['nTH','Terneras vendidas al año','cab.','1'],
+      ['pTH','Precio por ternera','COP','10000'],
+      ['nDes','Vacas descartadas al año','vacas','1','Entran a la caja a su valor de descarte; en el costo ya están en la depreciación']
+    ]},
+    {t:'Costos del dueño', f:[
+      ['trabOwn','Trabajo del dueño o administrador','COP/mes','1000','Lo que costaría contratar a alguien'],
+      ['tierraOwn','Costo de oportunidad de la tierra propia','COP/mes','1000','Lo que cobrarías si la arrendaras'],
+      ['capInv','Capital invertido en la finca','COP','1000000'],
+      ['tasaCap','Rentabilidad que exiges al capital','% anual','0.5']
+    ]},
+    {t:'Depreciación de equipos y maquinaria', f:[
+      ['depEq','Depreciación de equipos, instalaciones y maquinaria propia','COP/mes','1000'],
+    ]},
+    {t:'Depreciación de animales (solo se usa si no registras animales en la pestaña Animales)', f:[
+      ['nAn','Animales a depreciar','animales','1','Vacas y novillas de reposición'],
+      ['valAn','Valor de compra o de entrada por animal','COP','10000'],
+      ['salvAn','Valor de descarte por animal','COP','10000','Lo que recibes al venderlo como vaca de carne'],
+      ['vidaAn','Vida productiva en el hato','años','0.5','Hasta que se descarta']
+    ]}
+  ];
+
+  var nf0 = new Intl.NumberFormat('es-CO',{maximumFractionDigits:0});
+  var nf1 = new Intl.NumberFormat('es-CO',{minimumFractionDigits:1,maximumFractionDigits:1});
+  function money(v){
+    if(!isFinite(v)) return '—';
+    var r = Math.round(v);
+    return (r<0?'−$':'$') + nf0.format(Math.abs(r));
+  }
+  function sgn(v){ return (v>0?'+':v<0?'−':'') + '$' + nf0.format(Math.abs(Math.round(v))); }
+
+  function fresh(){ var o = Object.assign({}, DEFAULTS); o.deudas = []; return o; }
+  function num(x){ x = parseFloat(x); return (isFinite(x) && x>=0) ? x : 0; }
+  function cleanDebt(d){
+    return {n:String(d.n||'Deuda'), saldo:num(d.saldo), tasa:num(d.tasa), cuotas:num(d.cuotas),
+            cuota:(parseFloat(d.cuota)>0)? parseFloat(d.cuota) : null};
+  }
+  function load(){
+    try{
+      var s = JSON.parse(localStorage.getItem(KEY));
+      if(s && typeof s==='object'){
+        var o = Object.assign(fresh(), s);
+        o.deudas = Array.isArray(s.deudas) ? s.deudas.filter(function(d){ return d && typeof d==='object'; }).map(cleanDebt) : [];
+        return o;
+      }
+    }catch(e){}
+    return fresh();
+  }
+  function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
+  var S = load();
+
+  function debtCalc(d){
+    var saldo = d.saldo||0;
+    var i = Math.pow(1 + (d.tasa||0)/100, 1/12) - 1;
+    var n = Math.round(d.cuotas||0);
+    var auto = 0;
+    if(saldo>0){
+      if(n>0){ auto = i>0 ? saldo*i/(1-Math.pow(1+i,-n)) : saldo/n; }
+      else { auto = saldo*i; }
+    }
+    var cuota = (d.cuota!=null && d.cuota>0) ? d.cuota : auto;
+    var interes = saldo*i;
+    var capital = Math.max(0, cuota - interes);
+    return {auto:auto, cuota:cuota, interes:interes, capital:capital};
+  }
+  function finTotal(v){
+    return (v.deudas||[]).reduce(function(a,d){
+      var c = debtCalc(d);
+      return a + (v.finModo==='cuota' ? c.cuota : c.interes);
+    },0);
+  }
+  function calc(v){
+    var prod = v.prod;
+    var litDia = prod * v.lVaca;
+    var litros = litDia * v.dias;
+    var precioNeto = (v.precio + v.bonif) * (1 - v.desc/100);
+    var ingreso = litros * precioNeto;
+    var otros = (v.nTM*v.pTM + v.nTH*v.pTH)/12;
+    var concKg = v.kgPorL>0 ? litros*v.kgPorL : prod*v.kgConc*v.dias;
+    var items = [
+      {n:'Concentrado', v:concKg*v.precioKg, t:'op'},
+      {n:'Mano de obra', v:v.operarios*(v.salario*(1+v.carga/100)+v.extras), t:'op'},
+      {n:'Arriendo', v:v.arriendo, t:'op'},
+      {n:'Fertilización de potreros', v:v.fert, t:'op'},
+      {n:'Genética', v:v.gen, t:'op'},
+      {n:'Medicamentos y sanidad', v:v.med, t:'op'},
+      {n:'Servicios externos', v:v.servExt, t:'op'},
+      {n:'Combustible', v:v.comb, t:'op'},
+      {n:'Mantenimiento', v:v.mant, t:'op'},
+      {n:'Maquinaria', v:v.maq, t:'op'},
+      {n:'Servicios públicos', v:v.servicios, t:'op'},
+      {n:'Otros', v:v.otro, t:'op'},
+      {n:'Levante de reposición', v:v.novillas*v.cNov+v.terneras*v.cTer, t:'op'},
+      {n:'Forraje conservado', v:v.forraje, t:'op'},
+      {n:'Riego y praderas', v:v.praderas, t:'op'},
+      {n:'Energía', v:v.energia, t:'op'},
+      {n:'Insumos de ordeño', v:v.insOrd, t:'op'},
+      {n:'Transporte de la leche', v:v.transL, t:'op'},
+      {n:'Análisis de calidad', v:v.calidad, t:'op'},
+      {n:'Asistencia técnica y veterinario', v:v.asist, t:'op'},
+      {n:'Seguros', v:v.seguros, t:'op'},
+      {n:'Impuesto predial', v:v.predial, t:'op'},
+      {n:'Administración y contador', v:v.admin, t:'op'},
+      {n:'Depreciación de equipos', v:v.depEq, t:'dep'},
+      {n:'Depreciación de animales', v:depAnimales(v), t:'dep'},
+      {n:(v.finModo==='cuota' ? 'Cuotas de deuda' : 'Intereses de deuda'), v:finTotal(v), t:'fin'},
+      {n:'Trabajo del dueño', v:v.trabOwn, t:'own'},
+      {n:'Tierra propia (costo de oportunidad)', v:v.tierraOwn, t:'own'},
+      {n:'Costo del capital', v:v.capInv*v.tasaCap/100/12, t:'own'}
+    ].filter(function(i){ return i.t==='op' || (i.t==='dep' && v.inclDep) || (i.t==='fin' && v.inclFin) || (i.t==='own' && v.inclOwn); });
+    var total = items.reduce(function(a,i){ return a+i.v; },0);
+    var costL = litros>0 ? total/litros : NaN;
+    var caja = items.reduce(function(a,i){ return i.t==='op' ? a+i.v : a; },0);
+    return {prod:prod, litDia:litDia, litros:litros, precioNeto:precioNeto, ingreso:ingreso, otros:otros, ingTot:ingreso+otros, concKg:concKg, caja:caja,
+            items:items, total:total, costL:costL};
+  }
+
+  function render(){
+    var r = calc(S);
+    var margenMes = r.ingTot - r.total;
+    var margenL = r.litros>0 ? margenMes/r.litros : NaN;
+
+    document.getElementById('costL').innerHTML = (isFinite(r.costL)? money(r.costL) : '—') + '<small>COP/L</small>';
+    document.getElementById('miniCost').textContent = money(r.costL);
+    document.getElementById('miniMargin').textContent = isFinite(margenL)? sgn(margenL)+'/L' : '—';
+
+    var vd = document.getElementById('verdict');
+    if(!isFinite(r.costL)){
+      vd.className='verdict'; vd.textContent='Ingresa vacas en producción y litros por vaca para calcular.';
+    } else if(margenL>=0){
+      vd.className='verdict ok'; vd.textContent='Cada litro deja '+money(margenL)+' sobre el costo.';
+    } else {
+      vd.className='verdict bad'; vd.textContent='Cada litro vendido pierde '+money(-margenL)+'.';
+    }
+
+    document.getElementById('sPrecio').textContent = money(r.precioNeto);
+    var sm = document.getElementById('sMargenL'); sm.textContent = isFinite(margenL)? sgn(margenL):'—'; sm.className = margenL>=0?'pos':'neg';
+    var smm = document.getElementById('sMargenMes'); smm.textContent = isFinite(margenMes)? sgn(margenMes):'—'; smm.className = margenMes>=0?'pos':'neg';
+
+    // desglose
+    var bk = document.getElementById('bk');
+    var rows = r.items.filter(function(i){ return i.v>0; }).sort(function(a,b){ return b.v-a.v; });
+    bk.innerHTML = '';
+    rows.forEach(function(i){
+      var pct = r.total>0 ? i.v/r.total*100 : 0;
+      var li = document.createElement('li');
+      li.innerHTML = '<div class="top"><span>'+i.n+'</span><span><b class="pct">'+nf1.format(pct)+'%</b>'+
+        '<span class="cop">'+(isFinite(r.costL)? money(i.v/r.litros)+'/L' : '')+'</span></span></div>'+
+        '<div class="track"><i class="'+(i.t==='dep'?'dep':i.t==='fin'?'fin':i.t==='own'?'own':'')+'" style="width:'+Math.min(100,pct)+'%"></i></div>';
+      bk.appendChild(li);
+    });
+    document.getElementById('bkSub').textContent = 'Costo del mes: '+money(r.total)+' sobre '+nf0.format(Math.round(r.litros))+' litros.';
+
+    // equilibrio
+    var minPrecio = (S.desc<100 && r.litros>0) ? ((r.total-r.otros)/r.litros)/(1-S.desc/100) - S.bonif : NaN;
+    var litNecesarios = r.precioNeto>0 && S.dias>0 ? (r.total-r.otros)/r.precioNeto/S.dias : NaN;
+    var depAnMes = depAnimales(S);
+    var litAnio = r.litDia * 365;
+    var litHa = S.ha>0 ? litAnio / S.ha : NaN;
+    var eq = document.getElementById('eq');
+    eq.innerHTML =
+      '<li><span>Vacas en producción</span><b>'+nf0.format(r.prod)+'</b></li>'+
+      '<li><span>Producción diaria</span><b>'+nf0.format(Math.round(r.litDia))+' L/día</b></li>'+
+      '<li><span>Producción del mes</span><b>'+nf0.format(Math.round(r.litros))+' L</b></li>'+
+      '<li><span>Producción al año</span><b>'+nf0.format(Math.round(litAnio))+' L</b></li>'+
+      '<li><span>Litros por hectárea al año</span><b>'+(isFinite(litHa)? nf0.format(Math.round(litHa))+' L/ha' : '—')+'</b></li>'+
+      '<li><span>Depreciación de animales al mes</span><b>'+money(depAnMes)+'</b></li>'+
+      '<li><span>Precio mínimo para no perder</span><b>'+money(minPrecio)+'/L</b></li>'+
+      '<li><span>Litros por día para cubrir costos</span><b>'+(isFinite(litNecesarios)? nf0.format(Math.ceil(litNecesarios))+' L/día':'—')+'</b></li>';
+
+    // sensibilidad
+    function delta(mut){
+      var v2 = Object.assign({}, S); mut(v2);
+      var c2 = calc(v2).costL;
+      return c2 - r.costL;
+    }
+    var d1 = delta(function(v){ v.lVaca += 1; });
+    var d2 = delta(function(v){ v.precioKg += 100; });
+    var d3 = delta(function(v){ v.salario *= 1.1; });
+    var d4 = delta(function(v){ v.arriendo *= 1.1; });
+    function line(t,d){ return '<li><span>'+t+'</span><b>'+(isFinite(d)? sgn(d)+'/L':'—')+'</b></li>'; }
+    document.getElementById('sens').innerHTML =
+      line('+1 litro por vaca al día', d1) +
+      line('+$100 por kg de concentrado', d2) +
+      line('Salario +10%', d3) +
+      line('Arriendo +10%', d4);
+
+    function iv(n){ var x = r.items.filter(function(i){ return i.n===n; })[0]; return x ? x.v : 0; }
+    function L(t,x){ return '<li><span>'+t+'</span><b>'+x+'</b></li>'; }
+    var nf2 = new Intl.NumberFormat('es-CO',{minimumFractionDigits:2,maximumFractionDigits:2});
+    var lt = r.litros, ali = iv('Concentrado') + iv('Forraje conservado');
+    var cuotas = (S.deudas||[]).reduce(function(a,d){ return a + debtCalc(d).cuota; },0);
+    var descarte = S.nDes*S.salvAn/12;
+    var entra = r.ingreso + r.otros + descarte, sale = r.caja + cuotas;
+    document.getElementById('caja').innerHTML =
+      L('Leche vendida', money(r.ingreso)) + L('Terneros vendidos', money(r.otros)) + L('Vacas de descarte', money(descarte)) +
+      L('Costos de operación', money(-r.caja)) + L('Cuotas de deuda (completas)', money(-cuotas)) +
+      L('Flujo de caja del mes', '<b class="'+(entra-sale>=0?'pos':'neg')+'">'+sgn(entra-sale)+'</b>');
+    document.getElementById('kpi').innerHTML =
+      L('Alimentación por litro', lt>0 ? money(ali/lt)+'/L ('+nf1.format(r.total>0?ali/r.total*100:0)+'% del costo)' : '—') +
+      L('Concentrado por litro', lt>0 ? nf2.format(r.concKg/lt)+' kg/L' : '—') +
+      L('Mano de obra por litro', lt>0 ? money(iv('Mano de obra')/lt)+'/L' : '—') +
+      L('Litros por vaca del hato', S.vacas>0 ? nf1.format(r.litDia/S.vacas)+' L/día' : '—') +
+      L('Vacas secas', nf0.format(Math.max(0,S.vacas-S.prod))+(S.vacas>0 ? ' ('+nf0.format(S.prod/S.vacas*100)+'% en ordeño)' : '')) +
+      L('Costo por litro, neto de otros ingresos', lt>0 ? money((r.total-r.otros)/lt)+'/L' : '—');
+    renderDebts();
+  }
+
+  function buildDebts(){
+    var host = document.getElementById('debts');
+    host.innerHTML = '';
+    var sec = document.createElement('section'); sec.className = 'card';
+    sec.innerHTML = '<h2>Deudas</h2>'+
+      '<p class="sub">Agrega cada crédito con su saldo, tasa y cuotas. Los intereses del mes entran al costo por litro; el abono a capital no es un gasto.</p>'+
+      '<div class="row"><label for="finModo">Contar en el costo<small>Intereses es lo habitual; cuota completa refleja la salida de caja</small></label>'+
+      '<div class="fld"><select id="finModo"><option value="interes">Solo intereses</option><option value="cuota">Cuota completa</option></select></div></div>'+
+      '<div id="debtList"></div>'+
+      '<button type="button" class="add" id="addDebt">Agregar deuda</button>'+
+      '<ul class="kv total" id="debtSum"></ul>';
+    host.appendChild(sec);
+
+    var sel = sec.querySelector('#finModo');
+    sel.value = S.finModo;
+    sel.addEventListener('change', function(e){ S.finModo = e.target.value; save(); render(); });
+
+    var FIELDS = [
+      ['saldo','Saldo pendiente','COP','1000'],
+      ['tasa','Tasa efectiva anual','% E.A.','0.1'],
+      ['cuotas','Cuotas restantes','meses','1'],
+      ['cuota','Cuota mensual','COP/mes','1000','Déjala vacía para calcularla']
+    ];
+    var list = sec.querySelector('#debtList');
+    S.deudas.forEach(function(d, idx){
+      var b = document.createElement('div'); b.className = 'debt';
+      var html = '<div class="debt-head"><input class="dname" type="text" aria-label="Nombre de la deuda" maxlength="40">'+
+                 '<button type="button" class="rm">Quitar</button></div>';
+      FIELDS.forEach(function(f){
+        var id = 'd'+idx+'_'+f[0];
+        html += '<div class="row"><label for="'+id+'">'+f[1]+(f[4]?'<small>'+f[4]+'</small>':'')+'</label>'+
+                '<div class="fld"><input id="'+id+'" data-k="'+f[0]+'" type="number" inputmode="decimal" step="'+f[3]+'" min="0">'+
+                '<span class="u">'+f[2]+'</span></div></div>';
+      });
+      html += '<div class="dwarn"></div><ul class="kv dres"></ul>';
+      b.innerHTML = html;
+      b.querySelector('.dname').value = d.n;
+      FIELDS.forEach(function(f){
+        var inp = b.querySelector('input[data-k="'+f[0]+'"]');
+        inp.value = (d[f[0]]==null || (f[0]!=='cuota' && d[f[0]]===0)) ? (f[0]==='cuota' ? '' : d[f[0]]) : d[f[0]];
+        inp.addEventListener('input', function(e){
+          if(f[0]==='cuota'){
+            var n = parseFloat(e.target.value);
+            d.cuota = (isFinite(n) && n>0) ? n : null;
+          } else {
+            d[f[0]] = num(e.target.value);
+          }
+          save(); render();
+        });
+      });
+      b.querySelector('.dname').addEventListener('input', function(e){ d.n = e.target.value; save(); });
+      b.querySelector('.rm').addEventListener('click', function(){
+        S.deudas.splice(idx,1); save(); buildDebts(); render();
+      });
+      list.appendChild(b);
+    });
+
+    sec.querySelector('#addDebt').addEventListener('click', function(){
+      S.deudas.push({n:'Deuda '+(S.deudas.length+1), saldo:0, tasa:0, cuotas:0, cuota:null});
+      save(); buildDebts(); render();
+      var last = document.querySelectorAll('#debtList .debt .dname');
+      if(last.length){ last[last.length-1].focus(); }
+    });
+  }
+
+  function renderDebts(){
+    var blocks = document.querySelectorAll('#debtList .debt');
+    var tot = {saldo:0, cuota:0, interes:0, capital:0};
+    S.deudas.forEach(function(d, i){
+      var c = debtCalc(d);
+      tot.saldo += d.saldo||0; tot.cuota += c.cuota; tot.interes += c.interes; tot.capital += c.capital;
+      var b = blocks[i]; if(!b) return;
+      var inp = b.querySelector('input[data-k="cuota"]');
+      if(inp) inp.placeholder = c.auto>0 ? nf0.format(Math.round(c.auto)) : 'auto';
+      b.querySelector('.dres').innerHTML =
+        '<li><span>Cuota del mes</span><b>'+money(c.cuota)+'</b></li>'+
+        '<li><span>Intereses del mes</span><b>'+money(c.interes)+'</b></li>'+
+        '<li><span>Abono a capital</span><b>'+money(c.capital)+'</b></li>';
+      b.querySelector('.dwarn').innerHTML = (d.saldo>0 && c.cuota < c.interes) ?
+        '<p class="warn">La cuota no alcanza a cubrir los intereses.</p>' : '';
+    });
+    var sum = document.getElementById('debtSum'); if(!sum) return;
+    if(!S.deudas.length){
+      sum.innerHTML = '<li><span>Sin deudas registradas</span><b>—</b></li>';
+    } else {
+      sum.innerHTML =
+        '<li><span>Deuda total</span><b>'+money(tot.saldo)+'</b></li>'+
+        '<li><span>Cuotas al mes</span><b>'+money(tot.cuota)+'</b></li>'+
+        '<li><span>Intereses del mes</span><b>'+money(tot.interes)+'</b></li>'+
+        '<li><span>Abono a capital</span><b>'+money(tot.capital)+'</b></li>';
+    }
+  }
+
+  function buildInputs(){
+    var host = document.getElementById('inputs');
+    host.innerHTML = '';
+    GROUPS.forEach(function(g){
+      var sec = document.createElement('section'); sec.className = 'card';
+      var h = document.createElement('h2'); h.textContent = g.t; sec.appendChild(h);
+      g.f.forEach(function(f){
+        var row = document.createElement('div'); row.className = 'row';
+        var id = 'f_'+f[0];
+        row.innerHTML = '<label for="'+id+'">'+f[1]+(f[4]?'<small>'+f[4]+'</small>':'')+'</label>'+
+          '<div class="fld"><input id="'+id+'" type="number" inputmode="decimal" step="'+f[3]+'" min="0" value="'+S[f[0]]+'">'+
+          '<span class="u">'+f[2]+'</span></div>';
+        sec.appendChild(row);
+        row.querySelector('input').addEventListener('input', function(e){
+          var n = parseFloat(e.target.value);
+          S[f[0]] = (isFinite(n) && n>=0) ? n : 0;
+          save(); render();
+        });
+      });
+      host.appendChild(sec);
+    });
+  }
+
+  var haInp = document.getElementById('f_ha');
+  haInp.value = S.ha;
+  haInp.addEventListener('input', function(e){ S.ha = num(e.target.value); save(); render(); });
+  document.getElementById('inclDep').checked = !!S.inclDep;
+  document.getElementById('inclFin').checked = !!S.inclFin;
+  document.getElementById('inclDep').addEventListener('change', function(e){ S.inclDep = e.target.checked; save(); render(); });
+  document.getElementById('inclFin').addEventListener('change', function(e){ S.inclFin = e.target.checked; save(); render(); });
+  document.getElementById('inclOwn').checked = !!S.inclOwn;
+  document.getElementById('inclOwn').addEventListener('change', function(e){ S.inclOwn = e.target.checked; save(); render(); });
+  document.getElementById('reset').addEventListener('click', function(){
+    S = fresh(); save();
+    haInp.value = S.ha;
+    document.getElementById('inclDep').checked = true;
+    document.getElementById('inclFin').checked = true;
+    document.getElementById('inclOwn').checked = true;
+    buildInputs(); buildDebts(); render();
+  });
+
+  // barra fija: aparece cuando el resultado grande sale de pantalla
+  var hero = document.getElementById('hero'), mini = document.getElementById('mini');
+  function onScroll(){
+    var show = hero.getBoundingClientRect().bottom < 0;
+    mini.classList.toggle('show', show);
+    mini.setAttribute('aria-hidden', show ? 'false' : 'true');
+  }
+  window.addEventListener('scroll', onScroll, {passive:true});
+
+  
+  var VK='ventas_animales_v1', AK='animales_dep_v1';
+  var VC=[{k:'f',h:'Fecha',t:'date',w:140},{k:'a',h:'Animal',t:'text',w:80},{k:'c',h:'Tipo',t:'select',o:['Ternero macho','Ternera','Vaca de descarte'],w:140},{k:'l',h:'Peso (kg)',t:'number',w:90},{k:'p',h:'Precio por kg',t:'number',w:104}];
+  var AC=[{k:'a',h:'Animal',t:'text',w:80},{k:'c',h:'Categoría',t:'select',o:['Vaca','Novilla','Toro'],w:100},{k:'f',h:'Fecha de compra',t:'date',w:140},{k:'v',h:'Valor de compra',t:'number',w:116},{k:'d',h:'Valor de descarte',t:'number',w:116},{k:'y',h:'Vida (años)',t:'number',w:84}];
+  function ld(k,cols){try{var a=JSON.parse(localStorage.getItem(k));if(Array.isArray(a))return a.filter(function(r){return r&&typeof r==='object';}).map(function(r){var o={};cols.forEach(function(c){o[c.k]=c.t==='number'?num(r[c.k]):String(r[c.k]==null?'':r[c.k]);});return o;});}catch(e){}return [];}
+  var VR=ld(VK,VC), AN=ld(AK,AC);
+  function vSave(){try{localStorage.setItem(VK,JSON.stringify(VR));}catch(e){}}
+  function aSave(){try{localStorage.setItem(AK,JSON.stringify(AN));}catch(e){}}
+  function aDep(r){if(r.a!==''&&VR.some(function(x){return x.a===r.a;}))return {m:0,lib:0};var vida=Math.max(0.1,r.y)*12,pas=r.f?Math.max(0,(Date.now()-Date.parse(r.f))/(864e5*30.4375)):0,base=Math.max(0,r.v-r.d);
+    return {m:pas<vida?base/vida:0, lib:Math.max(r.d, r.v-base/vida*Math.min(pas,vida))};}
+  function depAnimales(v){
+    if(AN.length) return AN.reduce(function(a,r){return a+aDep(r).m;},0);
+    return v.nAn*Math.max(0,v.valAn-v.salvAn)/(Math.max(0.1,v.vidaAn)*12);}
+  function L(t,x){return '<li><span>'+t+'</span><b>'+x+'</b></li>';}
+
+  function sheet(id,rows,cols,der,sv,onC){
+    var t=document.getElementById(id);
+    function cell(c){
+      if(c.t==='select') return '<select aria-label="'+c.h+'">'+c.o.map(function(x){return '<option>'+x+'</option>';}).join('')+'</select>';
+      var ty=c.t==='number'?' type="number" inputmode="decimal" step="any" min="0"':c.t==='date'?' type="date"':' type="text" maxlength="14"';
+      return '<input'+ty+' aria-label="'+c.h+'">';}
+    function upd(){t.querySelectorAll('tbody tr').forEach(function(tr,i){der.forEach(function(d,j){tr.children[cols.length+j].textContent=d.f(rows[i]);});});}
+    function build(){
+      var h='<thead><tr>'+cols.map(function(c){return '<th style="width:'+c.w+'px">'+c.h+'</th>';}).join('')+der.map(function(d){return '<th style="width:'+d.w+'px;text-align:right">'+d.h+'</th>';}).join('')+'<th style="width:40px"></th></tr></thead><tbody>';
+      rows.forEach(function(){h+='<tr>'+cols.map(function(c){return '<td>'+cell(c)+'</td>';}).join('')+der.map(function(){return '<td class="c"></td>';}).join('')+'<td><button type="button" class="rm x" aria-label="Quitar fila">×</button></td></tr>';});
+      t.innerHTML=h+'</tbody>';
+      t.querySelectorAll('tbody tr').forEach(function(tr,i){var r=rows[i];
+        cols.forEach(function(c,j){var el=tr.children[j].firstChild;el.value=(c.t==='number'&&!r[c.k])?'':r[c.k];
+          el.addEventListener('change',function(e){r[c.k]=c.t==='number'?num(e.target.value):e.target.value.trim();sv();upd();onC();});});
+        tr.querySelector('.rm').addEventListener('click',function(){rows.splice(i,1);sv();build();onC();});});
+      upd();}
+    return {build:build};}
+
+  var TV=['Ternero macho','Ternera','Vaca de descarte'],TN={'Ternero macho':'Terneros machos','Ternera':'Terneras','Vaca de descarte':'Vacas de descarte'};
+  function vStats(){
+    var lim=Date.now()-365*864e5,o={};
+    TV.forEach(function(t){o[t]={n:0,t:0,kg:0};});
+    VR.forEach(function(r){if(r.f&&Date.parse(r.f)>=lim&&o[r.c]){var x=o[r.c];x.n++;x.t+=r.l*r.p;x.kg+=r.l;}});
+    return o;}
+  function vRender(){
+    var o=vStats(),h='',tot=0,n=0;
+    TV.forEach(function(t){var x=o[t];tot+=x.t;n+=x.n;if(x.n)h+=L(TN[t],x.n+' · '+nf0.format(Math.round(x.kg/x.n))+' kg c/u · '+money(x.kg>0?x.t/x.kg:0)+'/kg · '+money(x.t));});
+    document.getElementById('vRes').innerHTML=n?h+L('Total vendido',money(tot)):L('Sin ventas en los últimos 12 meses','—');
+    document.getElementById('vE').textContent=VR.length?'':'Aún no hay ventas. Toca Agregar venta.';}
+  function aRender(){
+    var n=AN.length,c=0,lib=0,m=0;AN.forEach(function(r){var d=aDep(r);c+=r.v;lib+=d.lib;m+=d.m;});
+    document.getElementById('aRes').innerHTML=n?L('Animales registrados',n)+L('Valor de compra total',money(c))+L('Valor en libros hoy',money(lib))+L('Depreciación mensual',money(m)):L('Sin animales registrados','—');
+    document.getElementById('aE').textContent=n?'':'Aún no hay animales. Mientras tanto la calculadora usa los datos de la sección Depreciación de animales.';}
+
+  var vS=sheet('vT',VR,VC,[{h:'Total',w:110,f:function(r){return money(r.l*r.p);}}],vSave,function(){vRender();aS.build();aRender();render();});
+  var aS=sheet('aT',AN,AC,[{h:'Dep. mensual',w:106,f:function(r){return money(aDep(r).m);}},{h:'Valor en libros',w:116,f:function(r){return money(aDep(r).lib);}}],aSave,function(){aRender();render();});
+  function today(){return new Date().toISOString().slice(0,10);}
+  function focusLast(id){var q=document.querySelectorAll('#'+id+' tbody tr:last-child input');if(q.length)q[0].focus();}
+  document.getElementById('vAdd').addEventListener('click',function(){var l=VR[VR.length-1];VR.push({f:l&&l.f?l.f:today(),a:'',c:l?l.c:'Ternero macho',l:0,p:l?l.p:0});vSave();vS.build();vRender();focusLast('vT');});
+  document.getElementById('aAdd').addEventListener('click',function(){var l=AN[AN.length-1];AN.push({a:'',c:l?l.c:'Vaca',f:l&&l.f?l.f:today(),v:l?l.v:0,d:l?l.d:0,y:l?l.y:5});aSave();aS.build();aRender();render();focusLast('aT');});
+  document.getElementById('vApply').addEventListener('click',function(){
+    var o=vStats(),m=document.getElementById('vMsg'),ch=[];
+    function pc(t){var x=o[t];return x.n?x.t/x.n:0;}
+    if(o['Ternero macho'].n){S.nTM=o['Ternero macho'].n;S.pTM=Math.round(pc('Ternero macho'));ch.push('terneros');}
+    if(o['Ternera'].n){S.nTH=o['Ternera'].n;S.pTH=Math.round(pc('Ternera'));ch.push('terneras');}
+    if(o['Vaca de descarte'].n){S.nDes=o['Vaca de descarte'].n;S.salvAn=Math.round(pc('Vaca de descarte'));ch.push('vacas de descarte');}
+    if(!ch.length){m.textContent='Aún no hay ventas de los últimos 12 meses para calcular.';return;}
+    save();buildInputs();render();m.textContent='Calculadora actualizada con '+ch.join(', ')+'.';});
+  async function csv(name,lines,id){var m=document.getElementById(id);
+    try{var dl=await window.__dl();
+      await dl.save({filename:name,data:new Blob([lines.join('\n')],{type:'text/csv'})});}catch(e){m.textContent='No se guardó el archivo.';}}
+  document.getElementById('vCsv').addEventListener('click',function(){csv('ventas_animales.csv',['fecha,animal,tipo,peso_kg,precio_kg,total'].concat(VR.map(function(r){return [r.f,r.a.replace(/,/g,' '),r.c,r.l,r.p,Math.round(r.l*r.p)].join(',');})),'vMsg');});
+  document.getElementById('aCsv').addEventListener('click',function(){csv('animales_depreciacion.csv',['animal,categoria,fecha_compra,valor_compra,valor_descarte,vida_anios,dep_mensual,valor_en_libros'].concat(AN.map(function(r){var d=aDep(r);return [r.a.replace(/,/g,' '),r.c,r.f,r.v,r.d,r.y,Math.round(d.m),Math.round(d.lib)].join(',');})),'aMsg');});
+
+  var TB=[['tC','vC'],['tV','vV'],['tA','vA']];
+  function tab(k){TB.forEach(function(x){var on=x[0]===k,b=document.getElementById(x[0]);document.getElementById(x[1]).hidden=!on;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);});window.scrollTo(0,0);onScroll();}
+  TB.forEach(function(x){document.getElementById(x[0]).addEventListener('click',function(){tab(x[0]);});});
+
+  vS.build();aS.build();vRender();aRender();
+  buildInputs(); buildDebts(); render(); onScroll();
+})(window.__dL);
+</script>
+<script>
+(function(document){
+var KEY='costeo_ternos_v1';
+// [id, etiqueta, unidad, paso, valor inicial, ayuda]
+var G=[
+{t:'Lote y ciclo',f:[
+['n','Terneros que nacen o entran al año','cab.',1,80],
+['mort','Mortalidad hasta la salida','%',0.1,3],
+['pM','Proporción de machos','%',1,50,'El resto son hembras'],
+['pn','Peso al nacer','kg',1,32],
+['pd','Peso al destete','kg',1,180],
+['gc','Ganancia diaria hasta el destete','g/día',10,700],
+['pmS','Peso de salida, machos','kg',1,450],
+['gmS','Ganancia diaria tras el destete, machos','g/día',10,650],
+['phS','Peso de salida, hembras','kg',1,380],
+['ghS','Ganancia diaria tras el destete, hembras','g/día',10,550]]},
+{t:'Venta',f:[
+['prM','Precio del kg en pie, machos','COP/kg',50,8000,'Referencia: ajústalo al de tu feria'],
+['prH','Precio del kg en pie, hembras','COP/kg',50,7200],
+['comis','Comisión de venta','%',0.1,3],
+['transp','Transporte por animal vendido','COP/cab.',1000,60000]]},
+{t:'Ternero y alimentación',f:[
+['vn','Valor del ternero al nacer','COP/cab.',1000,400000,'Precio de compra o costo de oportunidad'],
+['lecheL','Leche o sustituto por ternero','L/día',0.1,4],
+['lecheD','Días con leche','días',1,60],
+['lechePr','Precio de la leche o sustituto','COP/L',10,1800],
+['kgC1','Concentrado hasta el destete','kg/día',0.1,0.4],
+['pC1','Precio de ese concentrado','COP/kg',10,2800],
+['kgC2','Concentrado o suplemento tras el destete','kg/día',0.1,1],
+['pC2','Precio de ese suplemento','COP/kg',10,2500],
+['sal','Sal mineralizada','g/día',5,50],
+['pSal','Precio de la sal','COP/kg',100,3200],
+['san','Sanidad: vacunas, desparasitantes, vitaminas','COP/año',1000,80000,'Por animal; se prorratea por días en finca']]},
+{t:'Tierra',f:[['ha','Hectáreas en pastoreo','ha',0.5,50]]},
+{t:'Mano de obra',f:[
+['operarios','Operarios','pers.',1,1],
+['salario','Salario base por operario','COP/mes',1000,1820941],
+['carga','Carga prestacional','%',0.1,46.7,'Pensión, salud, parafiscales, prima, cesantías'],
+['extras','Bonificación y dominicales','COP/mes',1000,230000,'Por operario']]},
+{t:'Gastos del mes',f:[
+['arriendo','Arriendo','COP/mes',1000,800000],
+['fert','Fertilización y praderas','COP/mes',1000,600000],
+['mant','Mantenimiento y cercas','COP/mes',1000,200000],
+['servicios','Servicios públicos','COP/mes',1000,100000],
+['otro','Otros','COP/mes',1000,300000]]},
+{t:'Depreciaciones',f:[
+['depInfra','Corrales, cercas e instalaciones','COP/mes',1000,400000],
+['depEq','Equipos','COP/mes',1000,200000]]}
+];
+var D={};G.forEach(function(g){g.f.forEach(function(f){D[f[0]]=f[4];});});
+var nf0=new Intl.NumberFormat('es-CO',{maximumFractionDigits:0}),nf1=new Intl.NumberFormat('es-CO',{minimumFractionDigits:1,maximumFractionDigits:1});
+function money(v){if(!isFinite(v))return '—';var r=Math.round(v);return (r<0?'−$':'$')+nf0.format(Math.abs(r));}
+function sgn(v){return (v>0?'+':v<0?'−':'')+'$'+nf0.format(Math.abs(Math.round(v)));}
+function num(x){x=parseFloat(x);return(isFinite(x)&&x>=0)?x:0;}
+function fresh(){var o=Object.assign({},D);o.inclDep=true;o.inclFin=true;o.finModo='interes';o.deudas=[];return o;}
+function cleanDebt(d){return{n:String(d.n||'Deuda'),saldo:num(d.saldo),tasa:num(d.tasa),cuotas:num(d.cuotas),cuota:(parseFloat(d.cuota)>0)?parseFloat(d.cuota):null};}
+function load(){try{var s=JSON.parse(localStorage.getItem(KEY));if(s&&typeof s==='object'){var o=Object.assign(fresh(),s);
+Object.keys(D).forEach(function(k){o[k]=isFinite(parseFloat(o[k]))?parseFloat(o[k]):D[k];});
+o.deudas=Array.isArray(s.deudas)?s.deudas.filter(function(d){return d&&typeof d==='object';}).map(cleanDebt):[];return o;}}catch(e){}return fresh();}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+var S=load();
+
+function debtCalc(d){var s=d.saldo||0,i=Math.pow(1+(d.tasa||0)/100,1/12)-1,n=Math.round(d.cuotas||0),a=0;
+if(s>0){a=n>0?(i>0?s*i/(1-Math.pow(1+i,-n)):s/n):s*i;}
+var c=(d.cuota!=null&&d.cuota>0)?d.cuota:a,int=s*i;return{auto:a,cuota:c,interes:int,capital:Math.max(0,c-int)};}
+function finMes(v){return(v.deudas||[]).reduce(function(a,d){var c=debtCalc(d);return a+(v.finModo==='cuota'?c.cuota:c.interes);},0);}
+
+function calc(v){
+var N=v.n,m=v.mort/100,fM=v.pM/100,gc=v.gc/1000,f=(1-m)+0.5*m;
+var dC=gc>0?Math.max(0,v.pd-v.pn)/gc:0;
+function coh(pS,g,pr,cnt){
+ var dL=g>0?Math.max(0,pS-v.pd)/(g/1000):0,d=dC+dL,s=cnt*(1-m);
+ var le=v.lecheL*Math.min(v.lecheD,dC)*v.lechePr,co=v.kgC1*dC*v.pC1+v.kgC2*dL*v.pC2,sa=v.sal/1000*d*v.pSal,sn=v.san*d/365;
+ return{d:d,dL:dL,s:s,le:le*cnt*f,co:co*cnt*f,sa:sa*cnt*f,sn:sn*cnt*f,ing:s*pS*pr,kg:s*pS,gan:s*Math.max(0,pS-v.pn),aA:s*d/365};}
+var M=coh(v.pmS,v.gmS,v.prM,N*fM),H=coh(v.phS,v.ghS,v.prH,N*(1-fM));
+function sm(k){return M[k]+H[k];}
+var sold=sm('s'),kg=sm('kg'),ing=sm('ing');
+var items=[
+{n:'Ternero al nacer',v:N*v.vn,t:'op'},
+{n:'Leche o sustituto',v:sm('le'),t:'op'},
+{n:'Concentrado y suplemento',v:sm('co'),t:'op'},
+{n:'Sal mineralizada',v:sm('sa'),t:'op'},
+{n:'Sanidad',v:sm('sn'),t:'op'},
+{n:'Comisión y transporte de venta',v:v.comis/100*ing+v.transp*sold,t:'op'},
+{n:'Mano de obra',v:12*v.operarios*(v.salario*(1+v.carga/100)+v.extras),t:'op',fx:1},
+{n:'Arriendo',v:12*v.arriendo,t:'op',fx:1},
+{n:'Fertilización y praderas',v:12*v.fert,t:'op',fx:1},
+{n:'Mantenimiento y cercas',v:12*v.mant,t:'op',fx:1},
+{n:'Servicios públicos',v:12*v.servicios,t:'op',fx:1},
+{n:'Otros',v:12*v.otro,t:'op',fx:1},
+{n:'Depreciación de instalaciones',v:12*v.depInfra,t:'dep',fx:1},
+{n:'Depreciación de equipos',v:12*v.depEq,t:'dep',fx:1},
+{n:(v.finModo==='cuota'?'Cuotas de deuda':'Intereses de deuda'),v:12*finMes(v),t:'fin',fx:1}
+].filter(function(i){return i.t==='op'||(i.t==='dep'&&v.inclDep)||(i.t==='fin'&&v.inclFin);});
+var total=0,fijo=0;items.forEach(function(i){total+=i.v;if(i.fx)fijo+=i.v;});
+return{M:M,H:H,dC:dC,sold:sold,kg:kg,ing:ing,gan:sm('gan'),aA:sm('aA'),items:items,total:total,fijo:fijo,vari:total-fijo,
+ costKg:kg>0?total/kg:NaN,precio:kg>0?ing/kg:NaN};}
+
+function render(){
+var r=calc(S),mk=r.precio-r.costKg,mA=r.ing-r.total;
+document.getElementById('cost').innerHTML=(isFinite(r.costKg)?money(r.costKg):'—')+'<small>COP/kg</small>';
+document.getElementById('mC').textContent=money(r.costKg);
+document.getElementById('mM').textContent=isFinite(mk)?sgn(mk)+'/kg':'—';
+var vd=document.getElementById('verdict');
+if(!isFinite(r.costKg)){vd.className='verdict';vd.textContent='Ingresa terneros, pesos y ganancia diaria para calcular.';}
+else if(mk>=0){vd.className='verdict ok';vd.textContent='Cada kg vendido deja '+money(mk)+' sobre el costo.';}
+else{vd.className='verdict bad';vd.textContent='Cada kg vendido pierde '+money(-mk)+'.';}
+document.getElementById('sP').textContent=money(r.precio);
+var a=document.getElementById('sK');a.textContent=isFinite(mk)?sgn(mk):'—';a.className=mk>=0?'ok':'bad';
+var b=document.getElementById('sA');b.textContent=isFinite(mA)?sgn(mA):'—';b.className=mA>=0?'ok':'bad';
+
+var bk=document.getElementById('bk');bk.innerHTML='';
+r.items.filter(function(i){return i.v>0;}).sort(function(x,y){return y.v-x.v;}).forEach(function(i){
+ var p=r.total>0?i.v/r.total*100:0,li=document.createElement('li');
+ li.innerHTML='<div class="top"><span>'+i.n+'</span><span><b class="pct">'+nf1.format(p)+'%</b><span class="cop">'+(r.kg>0?money(i.v/r.kg)+'/kg':'')+'</span></span></div><div class="track"><i class="'+(i.t==='op'?'':i.t)+'" style="width:'+Math.min(100,p)+'%"></i></div>';
+ bk.appendChild(li);});
+document.getElementById('bkSub').textContent='Costo del año: '+money(r.total)+' sobre '+nf0.format(Math.round(r.kg))+' kg vendidos.';
+
+var avgA=r.aA,carga=S.ha>0?avgA/S.ha:NaN,ganHa=S.ha>0?r.gan/S.ha:NaN;
+var contr=S.n>0?(r.ing-r.vari)/S.n:0,nEq=contr>0?r.fijo/contr:NaN;
+function L(t,x){return'<li><span>'+t+'</span><b>'+x+'</b></li>';}
+function mes(d){return nf1.format(d/30.4)+' meses';}
+document.getElementById('eq').innerHTML=
+ L('Nacimiento al destete',nf0.format(Math.round(r.dC))+' días')+
+ L('Destete a salida (machos / hembras)',nf0.format(Math.round(r.M.dL))+' / '+nf0.format(Math.round(r.H.dL))+' días')+
+ L('Edad a la salida (machos / hembras)',mes(r.M.d)+' / '+mes(r.H.d))+
+ L('Animales vendidos al año',nf0.format(Math.round(r.sold)))+
+ L('Kg vendidos al año',nf0.format(Math.round(r.kg))+' kg')+
+ L('Kg ganados al año',nf0.format(Math.round(r.gan))+' kg')+
+ L('Animales en finca, promedio',nf0.format(Math.round(avgA)))+
+ L('Carga animal',isFinite(carga)?nf1.format(carga)+' animales/ha':'—')+
+ L('Kg ganados por ha al año',isFinite(ganHa)?nf0.format(Math.round(ganHa))+' kg/ha':'—')+
+ L('Precio mínimo para no perder',money(r.costKg)+'/kg')+
+ L('Terneros al año para cubrir costos',isFinite(nEq)?nf0.format(Math.ceil(nEq)):'No alcanza con este precio');
+
+function delta(mut){var v=Object.assign({},S);mut(v);return calc(v).costKg-r.costKg;}
+function SL(t,d){return L(t,isFinite(d)?sgn(d)+'/kg':'—');}
+document.getElementById('sens').innerHTML=
+ SL('+100 g/día de ganancia tras el destete',delta(function(v){v.gmS+=100;v.ghS+=100;}))+
+ SL('+1 punto de mortalidad',delta(function(v){v.mort+=1;}))+
+ SL('Concentrado +10%',delta(function(v){v.pC1*=1.1;v.pC2*=1.1;}))+
+ SL('Ternero al nacer +$100.000',delta(function(v){v.vn+=100000;}));
+renderDebts();}
+
+function buildInputs(){
+var host=document.getElementById('inputs');host.innerHTML='';
+G.forEach(function(g){var sec=document.createElement('section');sec.className='card';sec.innerHTML='<h2>'+g.t+'</h2>';
+ g.f.forEach(function(f){var row=document.createElement('div');row.className='row';
+  row.innerHTML='<label for="f_'+f[0]+'">'+f[1]+(f[5]?'<small>'+f[5]+'</small>':'')+'</label><div class="fld"><input id="f_'+f[0]+'" type="number" inputmode="decimal" step="'+f[3]+'" min="0"><span class="u">'+f[2]+'</span></div>';
+  var inp=row.querySelector('input');inp.value=S[f[0]];
+  inp.addEventListener('input',function(e){S[f[0]]=num(e.target.value);save();render();});
+  sec.appendChild(row);});
+ host.appendChild(sec);});}
+
+function buildDebts(){
+var host=document.getElementById('debts');host.innerHTML='';
+var sec=document.createElement('section');sec.className='card';
+sec.innerHTML='<h2>Deudas</h2><p class="sub">Agrega cada crédito con su saldo, tasa y cuotas. Se muestra el mes actual; en el costo anual se multiplica por 12.</p>'+
+'<div class="row"><label for="finModo">Contar en el costo<small>Intereses es lo habitual; cuota completa refleja la caja</small></label><div class="fld"><select id="finModo"><option value="interes">Solo intereses</option><option value="cuota">Cuota completa</option></select></div></div>'+
+'<div id="dl"></div><button type="button" class="add" id="addD">Agregar deuda</button><ul class="kv total" id="dsum"></ul>';
+host.appendChild(sec);
+var sel=sec.querySelector('#finModo');sel.value=S.finModo;sel.addEventListener('change',function(e){S.finModo=e.target.value;save();render();});
+var F=[['saldo','Saldo pendiente','COP',1000],['tasa','Tasa efectiva anual','% E.A.',0.1],['cuotas','Cuotas restantes','meses',1],['cuota','Cuota mensual','COP/mes',1000,'Déjala vacía para calcularla']];
+var list=sec.querySelector('#dl');
+S.deudas.forEach(function(d,idx){var b=document.createElement('div');b.className='debt';
+ var h='<div class="dh"><input class="dname" type="text" aria-label="Nombre de la deuda" maxlength="40"><button type="button" class="rm">Quitar</button></div>';
+ F.forEach(function(f){var id='d'+idx+'_'+f[0];h+='<div class="row"><label for="'+id+'">'+f[1]+(f[4]?'<small>'+f[4]+'</small>':'')+'</label><div class="fld"><input id="'+id+'" data-k="'+f[0]+'" type="number" inputmode="decimal" step="'+f[3]+'" min="0"><span class="u">'+f[2]+'</span></div></div>';});
+ h+='<div class="dw"></div><ul class="kv dres"></ul>';b.innerHTML=h;
+ b.querySelector('.dname').value=d.n;
+ F.forEach(function(f){var inp=b.querySelector('input[data-k="'+f[0]+'"]');
+  inp.value=(f[0]==='cuota')?(d.cuota==null?'':d.cuota):d[f[0]];
+  inp.addEventListener('input',function(e){if(f[0]==='cuota'){var n=parseFloat(e.target.value);d.cuota=(isFinite(n)&&n>0)?n:null;}else{d[f[0]]=num(e.target.value);}save();render();});});
+ b.querySelector('.dname').addEventListener('input',function(e){d.n=e.target.value;save();});
+ b.querySelector('.rm').addEventListener('click',function(){S.deudas.splice(idx,1);save();buildDebts();render();});
+ list.appendChild(b);});
+sec.querySelector('#addD').addEventListener('click',function(){S.deudas.push({n:'Deuda '+(S.deudas.length+1),saldo:0,tasa:0,cuotas:0,cuota:null});save();buildDebts();render();
+ var q=document.querySelectorAll('#dl .dname');if(q.length)q[q.length-1].focus();});}
+
+function renderDebts(){
+var bl=document.querySelectorAll('#dl .debt'),t={s:0,c:0,i:0,k:0};
+function L(a,x){return'<li><span>'+a+'</span><b>'+money(x)+'</b></li>';}
+S.deudas.forEach(function(d,i){var c=debtCalc(d);t.s+=d.saldo||0;t.c+=c.cuota;t.i+=c.interes;t.k+=c.capital;var b=bl[i];if(!b)return;
+ var inp=b.querySelector('input[data-k="cuota"]');if(inp)inp.placeholder=c.auto>0?nf0.format(Math.round(c.auto)):'auto';
+ b.querySelector('.dres').innerHTML=L('Cuota del mes',c.cuota)+L('Intereses del mes',c.interes)+L('Abono a capital',c.capital);
+ b.querySelector('.dw').innerHTML=(d.saldo>0&&c.cuota<c.interes)?'<p class="warn">La cuota no alcanza a cubrir los intereses.</p>':'';});
+var s=document.getElementById('dsum');if(!s)return;
+s.innerHTML=S.deudas.length?L('Deuda total',t.s)+L('Cuotas al mes',t.c)+L('Intereses del mes',t.i)+L('Abono a capital',t.k):'<li><span>Sin deudas registradas</span><b>—</b></li>';}
+
+var dep=document.getElementById('inclDep'),fin=document.getElementById('inclFin');
+dep.checked=!!S.inclDep;fin.checked=!!S.inclFin;
+dep.addEventListener('change',function(e){S.inclDep=e.target.checked;save();render();});
+fin.addEventListener('change',function(e){S.inclFin=e.target.checked;save();render();});
+document.getElementById('reset').addEventListener('click',function(){S=fresh();save();dep.checked=true;fin.checked=true;buildInputs();buildDebts();render();});
+
+var hero=document.getElementById('hero'),mini=document.getElementById('mini');
+function onScroll(){var s=hero.getBoundingClientRect().bottom<0;mini.classList.toggle('show',s);mini.setAttribute('aria-hidden',s?'false':'true');}
+window.addEventListener('scroll',onScroll,{passive:true});
+
+var PK='pesajes_ternos_v1',PR=[];
+try{var pj=JSON.parse(localStorage.getItem(PK));if(Array.isArray(pj))PR=pj.filter(function(r){return r&&typeof r==='object';}).map(function(r){return{a:String(r.a||''),s:r.s==='H'?'H':'M',f:String(r.f||''),p:num(r.p)};});}catch(e){}
+function pSave(){try{localStorage.setItem(PK,JSON.stringify(PR));}catch(e){}}
+function g1(s){return s[1]>0?s[0]/s[1]*1000:NaN;}
+function derive(){
+ var by={},out=[],st={cria:[0,0],lm:[0,0],lh:[0,0]},cnt={cria:0,lm:0,lh:0};
+ PR.forEach(function(r,i){out[i]=null;if(r.a!=='')(by[r.a]=by[r.a]||[]).push(i);});
+ Object.keys(by).forEach(function(a){
+  var ix=by[a].filter(function(i){return PR[i].f&&PR[i].p>0;}).sort(function(x,y){return PR[x].f<PR[y].f?-1:PR[x].f>PR[y].f?1:0;});
+  for(var k=1;k<ix.length;k++){var c=PR[ix[k]],b=PR[ix[k-1]],dias=Math.round((Date.parse(c.f)-Date.parse(b.f))/864e5),dk=c.p-b.p;
+   out[ix[k]]={dk:dk,dias:dias,g:dias>0?dk/dias*1000:NaN};
+   if(dias>0){var key=b.p<S.pd?'cria':(c.s==='H'?'lh':'lm');st[key][0]+=dk;st[key][1]+=dias;cnt[key]++;}}});
+ return{out:out,st:st,cnt:cnt};}
+function pRender(){
+ var d=derive();
+ document.querySelectorAll('#pT tbody tr').forEach(function(tr,i){var o=d.out[i],c=tr.querySelectorAll('.c');
+  c[0].textContent=o?nf1.format(o.dk):'—';c[1].textContent=o?o.dias:'—';c[2].textContent=(o&&isFinite(o.g))?nf0.format(Math.round(o.g)):'—';
+  c[0].classList.toggle('neg',!!o&&o.dk<0);c[2].classList.toggle('neg',!!o&&o.g<0);});
+ var an={},np=0;PR.forEach(function(r){if(r.a!=='')an[r.a]=1;if(r.p>0)np++;});
+ function L(t,x){return'<li><span>'+t+'</span><b>'+x+'</b></li>';}
+ function G(k,m){var g=g1(d.st[k]);return(isFinite(g)?nf0.format(Math.round(g)):'—')+' g/día<br><span class="u">calculadora: '+nf0.format(m)+' · '+d.cnt[k]+' intervalos</span>';}
+ document.getElementById('pRes').innerHTML=L('Animales y pesajes',Object.keys(an).length+' animales, '+np+' pesajes')+L('Cría hasta el destete',G('cria',S.gc))+L('Levante, machos',G('lm',S.gmS))+L('Levante, hembras',G('lh',S.ghS));
+ document.getElementById('pE').textContent=PR.length?'':'Aún no hay pesajes. Toca Agregar pesaje.';}
+function pBuild(){
+ var t=document.getElementById('pT');
+ var h='<thead><tr><th style="width:76px">Animal</th><th style="width:92px">Sexo</th><th style="width:142px">Fecha</th><th style="width:84px">Peso kg</th><th style="width:70px">Δ kg</th><th style="width:54px">Días</th><th style="width:76px">g/día</th><th style="width:40px"></th></tr></thead><tbody>';
+ PR.forEach(function(){h+='<tr><td><input class="a" aria-label="Número del animal" maxlength="12"></td><td><select class="s" aria-label="Sexo"><option value="M">Macho</option><option value="H">Hembra</option></select></td><td><input class="f" type="date" aria-label="Fecha"></td><td><input class="p" type="number" inputmode="decimal" step="0.5" min="0" aria-label="Peso en kg"></td><td class="c"></td><td class="c"></td><td class="c"></td><td><button type="button" class="rm x" aria-label="Quitar pesaje">×</button></td></tr>';});
+ t.innerHTML=h+'</tbody>';
+ t.querySelectorAll('tbody tr').forEach(function(tr,i){var r=PR[i];
+  tr.querySelector('.a').value=r.a;tr.querySelector('.s').value=r.s;tr.querySelector('.f').value=r.f;tr.querySelector('.p').value=r.p||'';
+  tr.querySelector('.a').addEventListener('change',function(e){r.a=e.target.value.trim();var m=PR.filter(function(o){return o!==r&&r.a!==''&&o.a===r.a;})[0];if(m){r.s=m.s;tr.querySelector('.s').value=m.s;}pSave();pRender();});
+  tr.querySelector('.s').addEventListener('change',function(e){r.s=e.target.value;var ss=document.querySelectorAll('#pT .s');PR.forEach(function(o,j){if(r.a!==''&&o.a===r.a){o.s=r.s;ss[j].value=r.s;}});pSave();pRender();});
+  tr.querySelector('.f').addEventListener('change',function(e){r.f=e.target.value;pSave();pRender();});
+  tr.querySelector('.p').addEventListener('change',function(e){r.p=num(e.target.value);pSave();pRender();});
+  tr.querySelector('.rm').addEventListener('click',function(){PR.splice(i,1);pSave();pBuild();});});
+ pRender();}
+document.getElementById('pAdd').addEventListener('click',function(){var l=PR[PR.length-1];PR.push({a:'',s:l?l.s:'M',f:l&&l.f?l.f:new Date().toISOString().slice(0,10),p:0});pSave();pBuild();var q=document.querySelectorAll('#pT .a');q[q.length-1].focus();});
+document.getElementById('pSort').addEventListener('click',function(){PR.sort(function(x,y){var c=x.a.localeCompare(y.a,'es',{numeric:true});return c||(x.f<y.f?-1:x.f>y.f?1:0);});pSave();pBuild();});
+document.getElementById('pApply').addEventListener('click',function(){var d=derive(),ch=[];
+ [['cria','gc','cría'],['lm','gmS','machos'],['lh','ghS','hembras']].forEach(function(x){var g=g1(d.st[x[0]]);if(isFinite(g)&&g>0){S[x[1]]=Math.round(g);ch.push(x[2]+' '+nf0.format(Math.round(g))+' g/día');}});
+ var m=document.getElementById('pMsg');
+ if(!ch.length){m.textContent='Aún no hay dos pesajes del mismo animal para calcular.';return;}
+ save();buildInputs();render();m.textContent='Calculadora actualizada: '+ch.join(', ')+'.';});
+document.getElementById('pCsv').addEventListener('click',async function(){
+ var d=derive(),m=document.getElementById('pMsg'),rows=['animal,sexo,fecha,peso_kg,ganancia_kg,dias,g_dia'];
+ PR.forEach(function(r,i){var o=d.out[i];rows.push([r.a.replace(/,/g,' '),r.s==='H'?'Hembra':'Macho',r.f,r.p,o?o.dk:'',o?o.dias:'',(o&&isFinite(o.g))?Math.round(o.g):''].join(','));});
+ try{var dl=await window.__dl();
+  await dl.save({filename:'pesajes_levante.csv',data:new Blob([rows.join('\n')],{type:'text/csv'})});}catch(e){m.textContent='No se guardó el archivo.';}});
+var tC=document.getElementById('tC'),tP=document.getElementById('tP');
+function tab(w){document.getElementById('vC').hidden=w==='P';document.getElementById('vP').hidden=w!=='P';tC.classList.toggle('on',w!=='P');tP.classList.toggle('on',w==='P');tC.setAttribute('aria-pressed',w!=='P');tP.setAttribute('aria-pressed',w==='P');if(w==='P')pRender();window.scrollTo(0,0);onScroll();}
+tC.addEventListener('click',function(){tab('C');});tP.addEventListener('click',function(){tab('P');});
+pBuild();
+buildInputs();buildDebts();render();onScroll();
+})(window.__dT);
+</script>
+</body>
+</html>
