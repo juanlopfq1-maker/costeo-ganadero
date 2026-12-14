@@ -1,4 +1,3 @@
-<p>prueba</p>
 <!doctype html>
 <html lang="es">
 <head>
@@ -16,7 +15,8 @@
 *,*::before,*::after{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:"Archivo",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;padding-bottom:calc(72px + env(safe-area-inset-bottom,0px))}
 [hidden]{display:none!important}
-#hL,#hT{display:block}
+#hL,#hT,#hP{display:block}
+#hP iframe{display:block;width:100%;height:calc(100vh - 66px - env(safe-area-inset-bottom,0px));height:calc(100dvh - 66px - env(safe-area-inset-bottom,0px));border:0}
 .nav{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;gap:6px;padding:8px 10px calc(8px + env(safe-area-inset-bottom,0px));background:var(--card);border-top:1px solid var(--line)}
 .nav button{flex:1;font:inherit;font-weight:600;font-size:.95rem;color:var(--muted);background:transparent;border:1px solid var(--line);border-radius:10px;padding:11px 8px;cursor:pointer}
 .nav button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
@@ -26,7 +26,8 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Archivo",system
 <body>
 <div id="hL"></div>
 <div id="hT" hidden></div>
-<nav class="nav" aria-label="Cambiar de calculadora"><button type="button" id="nL" class="on" aria-pressed="true">Lechería</button><button type="button" id="nT" aria-pressed="false">Terneros de carne</button></nav>
+<div id="hP" hidden></div>
+<nav class="nav" aria-label="Cambiar de calculadora"><button type="button" id="nL" class="on" aria-pressed="true">Lechería</button><button type="button" id="nT" aria-pressed="false">Terneros de carne</button><button type="button" id="nP" aria-pressed="false">Potreros</button></nav>
 <template id="tplL"><style>
 :host{display:block;
   --bg:#edf1ed; --card:#ffffff; --ink:#14231d; --muted:#58675f; --line:#d6ded8; --field:#f4f7f4;
@@ -359,13 +360,17 @@ window.__dl=async function(){
     var r=document.getElementById(x[0]).attachShadow({mode:'open'});
     r.appendChild(document.getElementById(x[1]).content.cloneNode(true));
     window[x[2]]=mk(r);});
-  var nL=document.getElementById('nL'),nT=document.getElementById('nT');
+  var nL=document.getElementById('nL'),nT=document.getElementById('nT'),nP=document.getElementById('nP');
   function show(w){
     document.getElementById('hL').hidden=w!=='L';document.getElementById('hT').hidden=w!=='T';
-    nL.classList.toggle('on',w==='L');nT.classList.toggle('on',w==='T');
-    nL.setAttribute('aria-pressed',w==='L');nT.setAttribute('aria-pressed',w==='T');
+    var hP=document.getElementById('hP');hP.hidden=w!=='P';
+    if(w==='P'&&!hP.firstChild){var f=document.createElement('iframe');f.src='potreros.html';f.title='Gestión de potreros';f.setAttribute('allow','geolocation');hP.appendChild(f);}
+    nL.classList.toggle('on',w==='L');nT.classList.toggle('on',w==='T');nP.classList.toggle('on',w==='P');
+    nL.setAttribute('aria-pressed',w==='L');nT.setAttribute('aria-pressed',w==='T');nP.setAttribute('aria-pressed',w==='P');
+    try{localStorage.setItem('costeo_seccion',w);}catch(e){}
     window.scrollTo(0,0);window.dispatchEvent(new Event('scroll'));}
-  nL.addEventListener('click',function(){show('L');});nT.addEventListener('click',function(){show('T');});
+  nL.addEventListener('click',function(){show('L');});nT.addEventListener('click',function(){show('T');});nP.addEventListener('click',function(){show('P');});
+  try{var w0=location.hash==='#potreros'?'P':localStorage.getItem('costeo_seccion');if(w0==='T'||w0==='P')show(w0);}catch(e){}
 })();
 </script>
 <script>
