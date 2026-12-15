@@ -51,6 +51,6 @@ var g=document.createElement('div');g.className='mg';g.innerHTML='<div class="mh
 var nR=document.createElement('button');nR.type='button';nR.id='nR';nR.setAttribute('aria-pressed','false');nR.textContent='Resumen de fincas';g.appendChild(nR);
 var first=nav.querySelector('.mg');nav.insertBefore(g,first||nav.firstChild);
 function off(){host.hidden=true;nR.classList.remove('on');nR.setAttribute('aria-pressed','false');}
-nR.addEventListener('click',function(){['hL','hT','hA'].forEach(function(i){var e=document.getElementById(i);if(e)e.hidden=true;});SEC.forEach(function(i){var b=document.getElementById(i);if(b){b.classList.remove('on');b.setAttribute('aria-pressed','false');}});draw();host.hidden=false;nR.classList.add('on');nR.setAttribute('aria-pressed','true');nav.classList.remove('open');var mb=document.getElementById('mBtn');if(mb)mb.setAttribute('aria-expanded','false');window.scrollTo(0,0);});
+nR.addEventListener('click',function(){['hL','hT','hA','hI'].forEach(function(i){var e=document.getElementById(i);if(e)e.hidden=true;});SEC.forEach(function(i){var b=document.getElementById(i);if(b){b.classList.remove('on');b.setAttribute('aria-pressed','false');}});draw();host.hidden=false;nR.classList.add('on');nR.setAttribute('aria-pressed','true');nav.classList.remove('open');var mb=document.getElementById('mBtn');if(mb)mb.setAttribute('aria-expanded','false');window.scrollTo(0,0);});
 SEC.forEach(function(i){var b=document.getElementById(i);if(b)b.addEventListener('click',off);});
 })();
