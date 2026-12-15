@@ -151,6 +151,14 @@ async function submitGate(ev){ev.preventDefault();var em=($('#gE',gate)||{}).val
  }catch(e){var g=$('#gGo',gate);if(g){g.disabled=false;g.textContent=old;}msgSet(err(e));}}
 function applyRole(){var w=rol==='trabajador',n=$('#nL');if(!w||!n)return;
  n.style.display='none';var t=$('#nT');if(t)t.click();var h=$('#hT'),r=h&&h.shadowRoot;if(r){var c=r.getElementById('tC'),p=r.getElementById('tP');if(c)c.style.display='none';if(p)p.click();}}
+function mergeV(k,l,r){if(!Array.isArray(l)||!Array.isArray(r))return r;
+ if(k===W){var m={};r.forEach(function(x){m[x.a+'|'+x.f]=1;});return r.concat(l.filter(function(x){return x&&!m[x.a+'|'+x.f];}));}
+ var ok=function(a){return a.every(function(x){return x&&x.id!=null;});};if(!ok(l)||!ok(r))return r;
+ var mp={};l.forEach(function(x){mp[x.id]=x;});
+ var out=r.map(function(x){var y=mp[x.id];if(!y)return x;delete mp[x.id];var o=Object.assign({},y,x),ids={},ev=[];
+  (x.ev||[]).concat(y.ev||[]).forEach(function(e){if(e&&!ids[e.id]){ids[e.id]=1;ev.push(e);}});if(x.ev||y.ev)o.ev=ev;
+  if(x.plan||y.plan)o.plan=Object.assign({},y.plan,x.plan);if(!x.gen&&y.gen)o.gen=y.gen;return o;});
+ Object.keys(mp).forEach(function(i){out.push(mp[i]);});return out;}
 async function connect(){if(busy||!sb)return;busy=true;try{await connect1();}catch(e){toast(err(e));}finally{busy=false;ui();}}
 async function connect1(){
  sess=(await sb.auth.getSession()).data.session;
@@ -166,7 +174,8 @@ async function connect1(){
  var r=await sb.from('datos').select('clave,valor,updated_at').eq('finca_id',fid),changed=false,seen={};
  if(r.error){toast('No se pudo sincronizar. Se reintentará.');return;}
  r.data.forEach(function(d){seen[d.clave]=1;var t=Date.parse(d.updated_at);
-  if(t>ts(d.clave)){rawSet.call(ls,d.clave,JSON.stringify(d.valor));rawSet.call(ls,'ts_'+d.clave,d.updated_at);changed=true;}
+  if(t>ts(d.clave)){var v=d.valor;if(ts(d.clave)>(Date.parse(ls.getItem('sync_last'))||0)){try{v=mergeV(d.clave,JSON.parse(ls.getItem(d.clave)),d.valor);}catch(e){}}
+   rawSet.call(ls,d.clave,JSON.stringify(v));rawSet.call(ls,'ts_'+d.clave,v===d.valor?d.updated_at:new Date().toISOString());changed=true;}
   else if(t<ts(d.clave))dirty[d.clave]=1;});
  keys().forEach(function(k){if(!seen[k]&&ls.getItem(k)!==null){if(!ts(k))rawSet.call(ls,'ts_'+k,new Date().toISOString());dirty[k]=1;}});
  if(changed){stamp();try{sessionStorage.setItem('sync_toast','Datos actualizados desde la nube.');}catch(e){}location.reload();return;}
