@@ -68,6 +68,8 @@ var TIPOS={insem:{n:'Inseminación',c:PAL[2],x:'Toro / pajilla',d:'Notas (técni
  celo:{n:'Celo',c:PAL[5],x:'',d:'Notas'},
  salud:{n:'Problema de salud',c:PAL[3],x:'Problema',d:'Tratamiento aplicado'},
  prev:{n:'Vacuna / desparasitación',c:PAL[1],x:'Producto',d:'Notas'},
+ leche:{n:'Control de leche (L/día)',c:PAL[4],x:'Litros por día',d:'Notas'},
+ seca:{n:'Secado',c:PAL[6],x:'',d:'Notas'},
  nota:{n:'Nota',c:PAL[6],x:'',d:'Nota'}};
 var PROBS=['Mastitis','Retención de placenta','Metritis','Quiste ovárico','Cojera','Fiebre de leche','Cetosis','Diarrea','Neumonía','Garrapatas','Otro'];
 var ESTADOS=[['activo','Activo'],['descarte','Descarte'],['vendido','Vendido'],['muerto','Muerto']];
@@ -181,15 +183,15 @@ function drawDet(){
  h+='<div class="card"><h2>Historial</h2>'+(ev.length?'<ul class="tl">'+ev.map(function(e){var T=TIPOS[e.t]||TIPOS.nota;return '<li style="--c:'+T.c+'"><div class="h"><span>'+fmt(e.f)+'</span><button class="x" type="button" data-rm="'+e.id+'" aria-label="Eliminar evento">✕</button></div><div class="t">'+T.n+(e.x?': '+esc(e.x):'')+'</div>'+(e.d?'<div class="d">'+esc(e.d)+'</div>':'')+(+e.ret>0?'<div class="d">Retiro de leche: '+e.ret+' días (hasta '+fmt(addD(e.f,+e.ret))+')</div>':'')+(e.t==='insem'?'<div class="d" style="color:var(--muted)">Diagnóstico sugerido: '+fmt(addD(e.f,35))+' · parto esperado: '+fmt(addD(e.f,GEST))+'</div>':'')+'</li>';}).join('')+'</ul>':'<p class="none">Sin eventos todavía.</p>')+probs(a)+'</div></div></div>';
  return h;}
 function probs(a){var c={};a.ev.forEach(function(e){if(e.t==='salud'&&e.x)c[e.x]=(c[e.x]||0)+1;});var k=Object.keys(c);return k.length?'<h3>Problemas de salud</h3><div class="fl">'+k.map(function(x){return '<span class="bd r">'+esc(x)+' ×'+c[x]+'</span>';}).join('')+'</div>':'';}
-function evx(){var t=TIPOS[S.tipo];if(S.tipo==='diag')return '<div><label for="ex">Resultado</label><select id="ex" name="x"><option>Preñada</option><option>Vacía</option></select></div>';
+function evx(){var t=TIPOS[S.tipo];if(S.tipo==='leche')return '<div><label for="ex">Litros por día</label><input id="ex" name="x" type="number" step="0.1" min="0" required></div>';if(S.tipo==='diag')return '<div><label for="ex">Resultado</label><select id="ex" name="x"><option>Preñada</option><option>Vacía</option></select></div>';
  if(S.tipo==='salud')return '<div><label for="ex">Problema</label><input id="ex" name="x" list="pl" autocomplete="off"><datalist id="pl">'+PROBS.map(function(p){return '<option value="'+p+'">';}).join('')+'</datalist></div><div><label for="er">Días de retiro de leche</label><input id="er" name="ret" type="number" min="0" value="0"></div>';
  return t.x?'<div><label for="ex">'+t.x+'</label><input id="ex" name="x" autocomplete="off"></div>':'';}
 function evd(){var t=TIPOS[S.tipo];return '<label for="ed">'+t.d+'</label><input id="ed" name="d" autocomplete="off">';}
 
 function draw(){
  var s=!!S.sel;
- sr.innerHTML='<style>'+CSS+'</style><div class="wrap '+(s?'sel':'nosel')+'"><div class="grid"><div class="side" id="side">'+drawPanel()+drawList()+'</div><div class="detail" id="det">'+drawDet()+'</div></div></div>';}
-function redrawSide(){var el=sr.getElementById('side');if(!el)return;var q=sr.getElementById('q'),ph=q&&sr.activeElement===q;el.innerHTML=drawPanel()+drawList();if(ph){var n=sr.getElementById('q');n.focus();n.setSelectionRange(n.value.length,n.value.length);}}
+ sr.innerHTML='<style>'+CSS+'</style><div class="wrap '+(s?'sel':'nosel')+'"><div class="grid"><div class="side" id="side">'+drawPanel()+drawList()+'</div><div class="detail" id="det">'+drawDet()+'</div></div></div>';if(window.__hw)window.__hw(sr,A,S);}
+function redrawSide(){var el=sr.getElementById('side');if(!el)return;var q=sr.getElementById('q'),ph=q&&sr.activeElement===q;el.innerHTML=drawPanel()+drawList();if(window.__hw)window.__hw(sr,A,S);if(ph){var n=sr.getElementById('q');n.focus();n.setSelectionRange(n.value.length,n.value.length);}}
 
 sr.addEventListener('click',function(e){
  var t=e.target.closest('button');if(!t)return;
