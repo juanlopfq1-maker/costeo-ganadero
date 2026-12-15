@@ -10,7 +10,7 @@ var nL=document.getElementById('nL'),nT=document.getElementById('nT'),hL=documen
 function showA(on){hL.hidden=on||!nL.classList.contains('on');hT.hidden=on||!nT.classList.contains('on');host.hidden=!on;nA.classList.toggle('on',on);nA.setAttribute('aria-pressed',on);
  if(on){nL.classList.remove('on');nT.classList.remove('on');draw();window.scrollTo(0,0);}}
 function syncNav(){var c=document.getElementById('nC'),a=!host.hidden&&S.mode!=='cl',k=!host.hidden&&S.mode==='cl';nA.classList.toggle('on',a);nA.setAttribute('aria-pressed',a);if(c){c.classList.toggle('on',k);c.setAttribute('aria-pressed',k);}}
-function setMode(m){S.mode=m;S.tipo=m==='cl'?'salud':'insem';S.fil='activo';S.q='';var a=find(S.sel);if(a&&(a.grupo==='cl')!==(m==='cl'))S.sel=null;showA(true);syncNav();}
+function setMode(m){S.mode=m;S.tipo=m==='cl'?'celo':'insem';S.fil='activo';S.q='';var a=find(S.sel);if(a&&(a.grupo==='cl')!==(m==='cl'))S.sel=null;showA(true);syncNav();}
 nA.addEventListener('click',function(){setMode('ad');});
 [nL,nT].forEach(function(b){b.addEventListener('click',function(){host.hidden=true;nA.classList.remove('on');nA.setAttribute('aria-pressed','false');syncNav();});});
 try{new MutationObserver(function(){nA.style.display=nL.style.display==='none'?'none':'';}).observe(nL,{attributes:true,attributeFilter:['style']});}catch(e){}
@@ -71,6 +71,7 @@ var TIPOS={insem:{n:'Inseminación',c:PAL[2],x:'Toro / pajilla',d:'Notas (técni
  salud:{n:'Problema de salud',c:PAL[3],x:'Problema',d:'Tratamiento aplicado'},
  prev:{n:'Vacuna / desparasitación',c:PAL[1],x:'Producto',d:'Notas'},
  leche:{n:'Control de leche (L/día)',c:PAL[4],x:'Litros por día',d:'Notas'},
+ monta:{n:'Servicio por monta natural',c:PAL[2],x:'Toro',d:'Notas'},
  seca:{n:'Secado',c:PAL[6],x:'',d:'Notas'},
  nota:{n:'Nota',c:PAL[6],x:'',d:'Nota'}};
 var PROBS=['Mastitis','Retención de placenta','Metritis','Quiste ovárico','Cojera','Fiebre de leche','Cetosis','Diarrea','Neumonía','Garrapatas','Otro'];
@@ -97,7 +98,7 @@ function repro(a){
  if(a.sexo==='M')return null;
  var st='vacia',fi='',lp='',np=0,nin=0,nconf=0,ab=0,partos=[],al=[];
  sorted(a).forEach(function(e){
-  if(e.t==='insem'){st='insem';fi=e.f;nin++;}
+  if(e.t==='insem'||e.t==='monta'){st='insem';fi=e.f;nin++;}
   else if(e.t==='diag'){if(/pre/i.test(e.x||'')&&!/vac/i.test(e.x||'')){st='gest';nconf++;}else{st='vacia';}}
   else if(e.t==='parto'){st='parida';lp=e.f;np++;partos.push(e.f);fi='';}
   else if(e.t==='aborto'){st='vacia';fi='';ab++;}});
@@ -184,7 +185,7 @@ function drawDet(){
  if(!cl)if(ps.length){var u=ps[ps.length-1],gd='';if(ps.length>1){var d=dn(u.f)-dn(ps[0].f);if(d>0)gd=' · GDP total '+Math.round((u.p-ps[0].p)/d*1000)+' g/día';}h+='<p class="sub">Último: <b>'+u.p+' kg</b> ('+fmt(u.f)+')'+gd+'</p>'+spark(ps);}
  else h+='<p class="none">Sin pesajes para el número #'+esc(a.n)+'. Se leen automáticamente de la hoja Pesajes de Terneros.</p>';
  h+='</div>'+genCard(a)+'</div><div>';
- h+='<div class="card"><h2>Registrar evento</h2><form id="evf"><div class="f"><div><label for="et">Tipo</label><select id="et" name="t">'+(S.mode==='cl'?['salud','prev','nota']:Object.keys(TIPOS)).map(function(k){return '<option value="'+k+'"'+(S.tipo===k?' selected':'')+'>'+TIPOS[k].n+'</option>';}).join('')+'</select></div><div><label for="ef">Fecha</label><input id="ef" name="f" type="date" value="'+iso(new Date())+'" required></div>'+evx()+'</div><div style="margin-top:10px">'+evd()+'</div><div class="row" style="margin-top:10px"><button class="btn pri" type="submit">Guardar evento</button></div></form></div>';
+ h+='<div class="card"><h2>Registrar evento</h2><form id="evf"><div class="f"><div><label for="et">Tipo</label><select id="et" name="t">'+(S.mode==='cl'?['celo','insem','monta','diag','salud','prev','nota']:Object.keys(TIPOS)).map(function(k){return '<option value="'+k+'"'+(S.tipo===k?' selected':'')+'>'+TIPOS[k].n+'</option>';}).join('')+'</select></div><div><label for="ef">Fecha</label><input id="ef" name="f" type="date" value="'+iso(new Date())+'" required></div>'+evx()+'</div><div style="margin-top:10px">'+evd()+'</div><div class="row" style="margin-top:10px"><button class="btn pri" type="submit">Guardar evento</button></div></form></div>';
  h+='<div class="card"><h2>Historial</h2>'+(ev.length?'<ul class="tl">'+ev.map(function(e){var T=TIPOS[e.t]||TIPOS.nota;return '<li style="--c:'+T.c+'"><div class="h"><span>'+fmt(e.f)+'</span><button class="x" type="button" data-rm="'+e.id+'" aria-label="Eliminar evento">✕</button></div><div class="t">'+T.n+(e.x?': '+esc(e.x):'')+'</div>'+(e.d?'<div class="d">'+esc(e.d)+'</div>':'')+pdet(e)+(+e.ret>0?'<div class="d">Retiro de leche: '+e.ret+' días (hasta '+fmt(addD(e.f,+e.ret))+')</div>':'')+(e.t==='insem'?'<div class="d" style="color:var(--muted)">Diagnóstico sugerido: '+fmt(addD(e.f,35))+' · parto esperado: '+fmt(addD(e.f,GEST))+'</div>':'')+'</li>';}).join('')+'</ul>':'<p class="none">Sin eventos todavía.</p>')+probs(a)+'</div></div></div>';
  return h;}
 function genRow(l,v){return v?'<div class="d"><b>'+l+':</b> '+esc(v)+'</div>':'';}
@@ -206,7 +207,7 @@ function probs(a){var c={};a.ev.forEach(function(e){if(e.t==='salud'&&e.x)c[e.x]
 function evx(){var t=TIPOS[S.tipo];if(S.tipo==='parto')return partoF();if(S.tipo==='leche')return '<div><label for="ex">Litros por día</label><input id="ex" name="x" type="number" step="0.1" min="0" required></div><div><label for="edl">Días en leche (si no hay parto registrado)</label><input id="edl" name="del" type="number" min="1" max="500"></div>';if(S.tipo==='diag')return '<div><label for="ex">Resultado</label><select id="ex" name="x"><option>Preñada</option><option>Vacía</option></select></div>';
  if(S.tipo==='salud')return '<div><label for="ex">Problema</label><input id="ex" name="x" list="pl" autocomplete="off"><datalist id="pl">'+PROBS.map(function(p){return '<option value="'+p+'">';}).join('')+'</datalist></div><div><label for="er">Días de retiro de leche</label><input id="er" name="ret" type="number" min="0" value="0"></div>';
  return t.x?'<div><label for="ex">'+t.x+'</label><input id="ex" name="x" autocomplete="off"></div>':'';}
-function lastToro(a,f){var t='';sorted(a).forEach(function(e){if(e.t==='insem'&&e.f<=f&&e.x)t=e.x;});return t;}
+function lastToro(a,f){var t='';sorted(a).forEach(function(e){if((e.t==='insem'||e.t==='monta')&&e.f<=f&&e.x)t=e.x;});return t;}
 function partoF(){var a=find(S.sel),toro=a?lastToro(a,iso(new Date())):'',au=window.__nn?window.__nn(iso(new Date())).n:'';
  return '<div><label for="ex">N° de la cría</label><input id="ex" name="x" autocomplete="off" value="'+esc(au)+'" data-auto="1"></div><div><label for="esx">Sexo de la cría</label><select id="esx" name="sx"><option value="H">Hembra</option><option value="M">Macho</option></select></div><div><label for="epn">Peso al nacer (kg)</label><input id="epn" name="pn" type="number" step="0.1" min="0"></div><div><label for="evv">Estado de la cría</label><select id="evv" name="vv"><option value="v">Viva</option><option value="m">Nació muerta</option></select></div><div><label for="etp">Tipo de parto</label><select id="etp" name="tp"><option>Normal</option><option>Asistido</option><option>Distocia</option><option>Cesárea</option></select></div><div><label for="ecp">Complicación posparto</label><select id="ecp" name="cp"><option value="">Ninguna</option><option>Retención de placenta</option><option>Metritis</option><option>Fiebre de leche</option><option>Prolapso</option></select></div><div><label for="epd">Padre (toro)</label><input id="epd" name="pd" value="'+esc(toro)+'" autocomplete="off"></div>';}
 function pdet(e){if(e.t!=='parto')return '';var c=e.cr,h='';if(c||e.tp)h+='<div class="d">'+(c?'Cría '+(e.x?'#'+esc(e.x)+' ':'')+(c.s==='M'?'macho':'hembra')+(c.p?' · '+c.p+' kg':'')+(c.v?'':' · nació muerta'):'')+(e.tp?(c?' · ':'')+esc(e.tp):'')+'</div>';return h+'<div class="d" style="color:var(--muted)">Primer servicio sugerido desde: '+fmt(addD(e.f,60))+'</div>';}
