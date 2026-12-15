@@ -178,10 +178,25 @@ function drawDet(){
  h+='<div class="card"><h2>Peso</h2>';
  if(ps.length){var u=ps[ps.length-1],gd='';if(ps.length>1){var d=dn(u.f)-dn(ps[0].f);if(d>0)gd=' · GDP total '+Math.round((u.p-ps[0].p)/d*1000)+' g/día';}h+='<p class="sub">Último: <b>'+u.p+' kg</b> ('+fmt(u.f)+')'+gd+'</p>'+spark(ps);}
  else h+='<p class="none">Sin pesajes para el número #'+esc(a.n)+'. Se leen automáticamente de la hoja Pesajes de Terneros.</p>';
- h+='</div></div><div>';
+ h+='</div>'+genCard(a)+'</div><div>';
  h+='<div class="card"><h2>Registrar evento</h2><form id="evf"><div class="f"><div><label for="et">Tipo</label><select id="et" name="t">'+Object.keys(TIPOS).map(function(k){return '<option value="'+k+'"'+(S.tipo===k?' selected':'')+'>'+TIPOS[k].n+'</option>';}).join('')+'</select></div><div><label for="ef">Fecha</label><input id="ef" name="f" type="date" value="'+iso(new Date())+'" required></div>'+evx()+'</div><div style="margin-top:10px">'+evd()+'</div><div class="row" style="margin-top:10px"><button class="btn pri" type="submit">Guardar evento</button></div></form></div>';
  h+='<div class="card"><h2>Historial</h2>'+(ev.length?'<ul class="tl">'+ev.map(function(e){var T=TIPOS[e.t]||TIPOS.nota;return '<li style="--c:'+T.c+'"><div class="h"><span>'+fmt(e.f)+'</span><button class="x" type="button" data-rm="'+e.id+'" aria-label="Eliminar evento">✕</button></div><div class="t">'+T.n+(e.x?': '+esc(e.x):'')+'</div>'+(e.d?'<div class="d">'+esc(e.d)+'</div>':'')+pdet(e)+(+e.ret>0?'<div class="d">Retiro de leche: '+e.ret+' días (hasta '+fmt(addD(e.f,+e.ret))+')</div>':'')+(e.t==='insem'?'<div class="d" style="color:var(--muted)">Diagnóstico sugerido: '+fmt(addD(e.f,35))+' · parto esperado: '+fmt(addD(e.f,GEST))+'</div>':'')+'</li>';}).join('')+'</ul>':'<p class="none">Sin eventos todavía.</p>')+probs(a)+'</div></div></div>';
  return h;}
+function genRow(l,v){return v?'<div class="d"><b>'+l+':</b> '+esc(v)+'</div>':'';}
+function genLines(v){return esc(v).split(String.fromCharCode(10)).join('<br>');}
+function genCard(a){
+ var g=a.gen,h='<div class="card"><h2>Análisis genómico <span style="font-weight:400;font-size:.8rem;color:var(--muted)">(opcional)</span></h2>';
+ if(S.gen===a.id){g=g||{};
+  var ta=function(n,l,v,ph){return '<div style="margin-top:10px"><label for="gf_'+n+'">'+l+'</label><textarea id="gf_'+n+'" name="'+n+'" placeholder="'+ph+'">'+esc(v||'')+'</textarea></div>';};
+  h+='<form id="gf"><div class="f"><div><label for="gf_f">Fecha del análisis</label><input id="gf_f" name="f" type="date" value="'+esc(g.f||'')+'"></div><div><label for="gf_lab">Laboratorio / plataforma</label><input id="gf_lab" name="lab" autocomplete="off" value="'+esc(g.lab||'')+'"></div><div><label for="gf_id">ID de la muestra</label><input id="gf_id" name="muestra" autocomplete="off" value="'+esc(g.id||'')+'"></div><div><label for="gf_raza">Composición racial</label><input id="gf_raza" name="raza" autocomplete="off" placeholder="Holstein 87%, Jersey 13%" value="'+esc(g.raza||'')+'"></div><div><label for="gf_cons">Consanguinidad (%)</label><input id="gf_cons" name="cons" type="number" step="0.1" min="0" max="100" value="'+esc(g.cons||'')+'"></div><div><label for="gf_hap">Haplotipos / defectos genéticos</label><input id="gf_hap" name="hap" autocomplete="off" placeholder="HH1 libre, HH3 portador" value="'+esc(g.hap||'')+'"></div></div>'+
+   ta('ind','Índices genómicos (uno por línea)',g.ind,'Leche kg: +450&#10;Grasa %: +0,1&#10;Fertilidad: +1,2')+ta('car','Características y genes de interés',g.car,'A2A2, kappa-caseína BB, sin cuernos')+ta('nota','Notas',g.nota,'')+
+   '<div class="row" style="margin-top:10px"><button class="btn pri" type="submit">Guardar análisis</button><button type="button" class="btn" data-gencan="1">Cancelar</button></div></form>';
+ }else if(g){
+  h+=genRow('Fecha',g.f?fmt(g.f):'')+genRow('Laboratorio',g.lab)+genRow('Muestra',g.id)+genRow('Composición racial',g.raza)+(g.cons!==''&&g.cons!=null?genRow('Consanguinidad',g.cons+' %'):'')+genRow('Haplotipos / defectos',g.hap)+
+   (g.ind?'<h3>Índices genómicos</h3><p class="sub" style="margin:0">'+genLines(g.ind)+'</p>':'')+(g.car?'<h3>Características y genes</h3><p class="sub" style="margin:0">'+genLines(g.car)+'</p>':'')+(g.nota?'<h3>Notas</h3><p class="sub" style="margin:0">'+genLines(g.nota)+'</p>':'')+
+   '<div class="row" style="margin-top:10px"><button type="button" class="btn sm" data-gen="1">Editar</button><button type="button" class="btn dng sm" data-gendel="1">Quitar</button></div>';
+ }else h+='<p class="none">Si tienes un análisis genómico de este animal, agrégalo aquí. No es obligatorio.</p><button type="button" class="btn sm" data-gen="1">+ Agregar análisis genómico</button>';
+ return h+'</div>';}
 function probs(a){var c={};a.ev.forEach(function(e){if(e.t==='salud'&&e.x)c[e.x]=(c[e.x]||0)+1;});var k=Object.keys(c);return k.length?'<h3>Problemas de salud</h3><div class="fl">'+k.map(function(x){return '<span class="bd r">'+esc(x)+' ×'+c[x]+'</span>';}).join('')+'</div>':'';}
 function evx(){var t=TIPOS[S.tipo];if(S.tipo==='parto')return partoF();if(S.tipo==='leche')return '<div><label for="ex">Litros por día</label><input id="ex" name="x" type="number" step="0.1" min="0" required></div><div><label for="edl">Días en leche (si no hay parto registrado)</label><input id="edl" name="del" type="number" min="1" max="500"></div>';if(S.tipo==='diag')return '<div><label for="ex">Resultado</label><select id="ex" name="x"><option>Preñada</option><option>Vacía</option></select></div>';
  if(S.tipo==='salud')return '<div><label for="ex">Problema</label><input id="ex" name="x" list="pl" autocomplete="off"><datalist id="pl">'+PROBS.map(function(p){return '<option value="'+p+'">';}).join('')+'</datalist></div><div><label for="er">Días de retiro de leche</label><input id="er" name="ret" type="number" min="0" value="0"></div>';
@@ -212,7 +227,10 @@ function redrawSide(){var el=sr.getElementById('side');if(!el)return;var q=sr.ge
 
 sr.addEventListener('click',function(e){
  var t=e.target.closest('button');if(!t)return;
- if(t.dataset.id){S.sel=t.dataset.id;draw();window.scrollTo(0,0);}
+ if(t.dataset.gen){var ag0=find(S.sel);if(ag0){S.gen=ag0.id;draw();}}
+ else if(t.dataset.gencan){S.gen=null;draw();}
+ else if(t.dataset.gendel){var ag=find(S.sel);if(ag&&confirm('¿Quitar el análisis genómico de #'+ag.n+'?')){delete ag.gen;save();draw();}}
+ else if(t.dataset.id){S.sel=t.dataset.id;draw();window.scrollTo(0,0);}
  else if(t.dataset.go){S.sel=t.dataset.go;draw();window.scrollTo(0,0);}
  else if(t.dataset.fil){S.fil=t.dataset.fil;redrawSide();}
  else if(t.dataset.back){S.sel=null;draw();}
@@ -229,7 +247,7 @@ sr.addEventListener('change',function(e){
  else a[k]=t.value;
  save();if(k==='sexo'||k==='fnac'||k==='estado'||k==='grupo'||k==='n'||k==='nombre'||k==='raza')draw();});
 sr.addEventListener('submit',function(e){
- e.preventDefault();var a=find(S.sel),f=e.target;if(!a||f.id!=='evf')return;
+ e.preventDefault();var a=find(S.sel),f=e.target;if(!a)return;if(f.getAttribute('id')==='gf'){var q=function(n){return f.elements[n]?String(f.elements[n].value).trim():'';},g2={f:q('f'),lab:q('lab'),id:q('muestra'),raza:q('raza'),cons:q('cons'),hap:q('hap'),ind:q('ind'),car:q('car'),nota:q('nota')};if(!Object.keys(g2).some(function(k){return g2[k];})){alert('Completa al menos un dato del análisis.');return;}a.gen=g2;S.gen=null;save();S.msg='Análisis genómico guardado.';draw();return;}if(f.id!=='evf')return;
  var g=function(n){return f.elements[n]?String(f.elements[n].value).trim():'';},ev={id:uid(),t:S.tipo,f:g('f'),x:g('x'),d:g('d')};
  if(!ev.f)return;if(S.tipo==='parto'&&!partoSave(a,ev,g))return;if(S.tipo==='leche'&&+g('del')>0)ev.del=+g('del');if(S.tipo==='salud'){ev.ret=Math.max(0,+g('ret')||0);if(!ev.x){alert('Escribe el problema de salud.');return;}}
  a.ev.push(ev);save();if(S.reload){S.reload=false;try{sessionStorage.setItem('hv_open',JSON.stringify({sel:a.id,msg:S.msg}));draw();setTimeout(function(){location.reload();},400);return;}catch(x){}}draw();});
