@@ -1,0 +1,130 @@
+// Curva de lactancia de Wood: y(t)=a*t^b*exp(-c*t). Se ajusta con los controles de leche de cada vaca (hoja de vida) y se proyecta al hato.
+(function(){
+var DB={b:0.2,c:0.003},LEN=305,SEC=60,MN=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+var nf0=new Intl.NumberFormat('es-CO',{maximumFractionDigits:0}),nf1=new Intl.NumberFormat('es-CO',{minimumFractionDigits:1,maximumFractionDigits:1});
+function pad(n){return (n<10?'0':'')+n;}
+function dn(s){var t=Date.parse(s);return isNaN(t)?NaN:Math.floor(t/864e5);}
+function todayN(){var d=new Date();return dn(d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()));}
+function isoN(n){return new Date(n*864e5).toISOString().slice(0,10);}
+function fmtN(n){var s=isoN(n).split('-');return s[2]+'/'+s[1]+'/'+s[0].slice(2);}
+function esc(t){return String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function W(p,t){return t>0?p.a*Math.pow(t,p.b)*Math.exp(-p.c*t):0;}
+function sumW(p,t0,t1){var s=0,t;for(t=t0;t<=t1;t++)s+=W(p,t);return s;}
+function solve(M,v){var n=3,i,j,k;for(i=0;i<n;i++){var mx=i;for(j=i+1;j<n;j++)if(Math.abs(M[j][i])>Math.abs(M[mx][i]))mx=j;var tm=M[i];M[i]=M[mx];M[mx]=tm;var tv=v[i];v[i]=v[mx];v[mx]=tv;if(Math.abs(M[i][i])<1e-12)return null;for(j=i+1;j<n;j++){var f=M[j][i]/M[i][i];for(k=i;k<n;k++)M[j][k]-=f*M[i][k];v[j]-=f*v[i];}}
+ var x=[0,0,0];for(i=n-1;i>=0;i--){var s=v[i];for(j=i+1;j<n;j++)s-=M[i][j]*x[j];x[i]=s/M[i][i];}return x;}
+function fit(pts){
+ if(pts.length<4)return null;var ts=pts.map(function(p){return p.t;});if(Math.max.apply(null,ts)-Math.min.apply(null,ts)<30)return null;
+ var M=[[0,0,0],[0,0,0],[0,0,0]],v=[0,0,0],i,j;
+ pts.forEach(function(p){var r=[1,Math.log(p.t),-p.t],y=Math.log(p.y);for(i=0;i<3;i++){for(j=0;j<3;j++)M[i][j]+=r[i]*r[j];v[i]+=r[i]*y;}});
+ var x=solve(M,v);if(!x)return null;var q={a:Math.exp(x[0]),b:x[1],c:x[2]};
+ return (q.a>0&&q.b>0.02&&q.b<0.8&&q.c>0.0002&&q.c<0.012)?q:null;}
+function scaleA(pts,b,c){var s=0;pts.forEach(function(p){s+=p.y/(Math.pow(p.t,b)*Math.exp(-c*p.t));});return s/pts.length;}
+function calc(){try{return JSON.parse(localStorage.getItem('costeo_lecheria_v1'))||{};}catch(e){return {};}}
+
+function info(a,T){
+ var hv=window.__hv,r=hv&&hv.repro(a);if(!r||(a.estado&&a.estado!=='activo'))return null;
+ var ev=(a.ev||[]).slice().sort(function(x,y){return x.f<y.f?-1:x.f>y.f?1:0;}),s=NaN,dry=Infinity,ctr=[],mk=[];
+ ev.forEach(function(e){var d=dn(e.f);
+  if(e.t==='parto'){s=d;dry=Infinity;ctr=[];mk=[];}
+  else if(!isNaN(s)&&d>=s){var t=d-s+1;
+   if(e.t==='leche'&&+e.x>0&&t>=3)ctr.push({t:t,y:+e.x,f:e.f});
+   else if(e.t==='seca')dry=d;
+   else if(e.t==='insem')mk.push({t:t,k:'i',n:'Inseminación '+(e.x||'')});
+   else if(e.t==='salud')mk.push({t:t,k:'s',n:e.x||'Salud',f:e.f});}});
+ var fpp=(r.st==='gest'&&r.fpp)?dn(r.fpp):NaN,planned=false,ns=NaN;
+ if(!isNaN(fpp)&&fpp>=T-30){ns=fpp;if(dry===Infinity&&!isNaN(s)){dry=fpp-SEC;planned=true;}}
+ if(!isNaN(s)&&dry!==Infinity&&dry<=s)dry=Infinity;
+ return {a:a,r:r,s:s,dry:dry,planned:planned,ns:ns,ctr:ctr,mk:mk,p:null,src:'',fit:null};}
+function build(A){
+ var T=todayN(),L=A.map(function(a){return info(a,T);}).filter(function(x){return x&&(!isNaN(x.s)||!isNaN(x.ns));}),sa=[];
+ L.forEach(function(x){if(x.ctr.length){x.fit=fit(x.ctr);if(x.fit){x.p=x.fit;x.src='fit';}else{x.p={a:scaleA(x.ctr,DB.b,DB.c),b:DB.b,c:DB.c};x.src='est';}sa.push(x.p.a);}});
+ var ha=NaN,fuente='';
+ if(sa.length){ha=sa.reduce(function(s,v){return s+v;},0)/sa.length;fuente='controles';}
+ else{var S=calc(),lv=+S.lVaca;if(lv>0){var m=sumW({a:1,b:DB.b,c:DB.c},1,LEN)/LEN;ha=lv/m;fuente='calculadora';}}
+ L.forEach(function(x){if(!x.p&&ha>0){x.p={a:ha,b:DB.b,c:DB.c};x.src='hato';}});
+ return {T:T,L:L,ha:ha,fuente:fuente};}
+function dayY(x,d){if(!x.p)return 0;var y=0;if(!isNaN(x.s)&&d>=x.s&&d<x.dry&&d-x.s<LEN)y+=W(x.p,d-x.s+1);if(!isNaN(x.ns)&&d>=x.ns&&d-x.ns<LEN)y+=W(x.p,d-x.ns+1);return y;}
+
+var CSS=[
+'.wk{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}',
+'.wb{display:flex;gap:5px;align-items:flex-end;height:150px;padding-top:16px}',
+'.wb div{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;font-size:.68rem;color:var(--muted)}',
+'.wb i{display:block;width:100%;border-radius:4px 4px 0 0;background:#3aa66b;min-height:2px}.wb em{font-style:normal;color:var(--ink);font-size:.66rem}',
+'.ws{width:100%;height:auto;max-height:280px}.ws text{fill:var(--muted);font-size:8px}',
+'.wq{display:flex;gap:8px;align-items:end;flex-wrap:wrap;margin-top:10px}.wq div{flex:1 1 120px}',
+'.wn{font-size:.84rem;margin:4px 0;padding-left:10px;border-left:3px solid #c98a14}'
+].join('');
+
+function cowChart(x,T){
+ var W0=460,H=190,L=34,B=22,R=8,Tp=10,p=x.p,tp=p.b/p.c,yp=W(p,tp),ym=yp*1.15;
+ x.ctr.forEach(function(c){if(c.y*1.1>ym)ym=c.y*1.1;});
+ function X(t){return L+(t/LEN)*(W0-L-R);}function Y(v){return H-B-(v/ym)*(H-B-Tp);}
+ var dim=isNaN(x.s)?0:T-x.s+1,endT=Math.min(LEN,isNaN(x.s)?LEN:(x.dry===Infinity?LEN:x.dry-x.s+1)),g='',t,pa='',pb='';
+ for(t=1;t<=LEN;t+=4){var pt=X(t).toFixed(1)+','+Y(W(p,t)).toFixed(1);if(t<=endT){if(t<=dim)pa+=pt+' ';else pb+=pt+' ';}}
+ if(pa&&pb){pb=pa.trim().split(' ').pop()+' '+pb;}
+ g+='<line x1="'+L+'" x2="'+(W0-R)+'" y1="'+Y(0)+'" y2="'+Y(0)+'" stroke="currentColor" opacity=".2"/>';
+ [0,ym/2,ym].forEach(function(v){g+='<text x="'+(L-4)+'" y="'+(Y(v)+3)+'" text-anchor="end">'+nf0.format(v)+'</text>';});
+ [0,100,200,305].forEach(function(d){g+='<text x="'+X(d)+'" y="'+(H-6)+'" text-anchor="middle">'+d+'</text>';});
+ g+='<text x="'+(L+4)+'" y="'+(Tp+2)+'">L/día · día de lactancia</text>';
+ if(pa)g+='<polyline fill="none" stroke="#3aa66b" stroke-width="2.2" points="'+pa+'"/>';
+ if(pb)g+='<polyline fill="none" stroke="#3aa66b" stroke-width="2" stroke-dasharray="5 4" opacity=".7" points="'+pb+'"/>';
+ if(dim>0&&dim<=LEN)g+='<line x1="'+X(dim)+'" x2="'+X(dim)+'" y1="'+Tp+'" y2="'+Y(0)+'" stroke="currentColor" opacity=".35" stroke-dasharray="2 3"/><text x="'+X(dim)+'" y="'+(Tp+10)+'" text-anchor="middle">hoy</text>';
+ if(x.dry!==Infinity&&!isNaN(x.s)){var td=x.dry-x.s+1;if(td>0&&td<=LEN)g+='<line x1="'+X(td)+'" x2="'+X(td)+'" y1="'+Tp+'" y2="'+Y(0)+'" stroke="#8a9a92" stroke-width="2"/><text x="'+X(td)+'" y="'+(Tp+22)+'" text-anchor="middle">'+(x.planned?'secado sug.':'secado')+'</text>';}
+ x.mk.forEach(function(m){if(m.t>0&&m.t<=LEN)g+='<circle cx="'+X(m.t)+'" cy="'+(Y(0)-6)+'" r="4" fill="'+(m.k==='s'?'#d9695a':'#5b8fd6')+'"><title>'+esc(m.n)+' · día '+m.t+'</title></circle>';});
+ x.ctr.forEach(function(c){if(c.t<=LEN)g+='<circle cx="'+X(c.t)+'" cy="'+Y(c.y)+'" r="3.6" fill="#e2ae55" stroke="#000" stroke-opacity=".3"><title>'+c.y+' L · '+c.f+'</title></circle>';});
+ return '<svg class="ws" viewBox="0 0 '+W0+' '+H+'" role="img" aria-label="Curva de lactancia">'+g+'</svg><p class="sub" style="margin:2px 0 0">Verde: curva de Wood · amarillo: controles reales · azul: inseminaciones · rojo: problemas de salud</p>';}
+
+function cowCard(x,T){
+ var c='<div class="card" id="wc"><h2>Lactancia (curva de Wood)</h2>';
+ if(!x||!x.p){
+  return c+'<p class="none">'+(x?'Registra controles de leche (L/día) para ver la curva. Con 4 o más controles separados al menos 30 días se ajusta la curva propia de esta vaca.':'La curva se activa cuando hay un parto registrado o una preñez confirmada con su inseminación.')+'</p>'+quick(x)+'</div>';}
+ var p=x.p,tp=Math.round(p.b/p.c),yp=W(p,p.b/p.c),dim=isNaN(x.s)?0:T-x.s+1,act=dim>0&&dim<=LEN&&T<x.dry;
+ var fin=Math.min(LEN,isNaN(x.s)?LEN:(x.dry===Infinity?LEN:x.dry-x.s+1)),tot=sumW(p,1,fin),hoy=act?sumW(p,1,Math.min(dim,fin)):0;
+ var src=x.src==='fit'?'Curva ajustada con '+x.ctr.length+' controles de esta vaca (a='+nf1.format(p.a)+', b='+p.b.toFixed(3)+', c='+p.c.toFixed(4)+').':x.src==='est'?'Curva estimada con '+x.ctr.length+' control(es): forma típica escalada a su producción. Con 4 o más controles se ajusta la propia.':'Curva promedio del hato (sin controles de esta vaca). Registra controles para personalizarla.';
+ c+='<p class="sub">'+src+'</p>';
+ if(isNaN(x.s))c+='<p class="none">Primera lactancia: empieza al parto esperado ('+fmtN(x.ns)+').</p>';
+ c+='<div class="wk">'+(act?'<div class="k"><b>'+dim+'</b><span>Días en leche</span></div><div class="k"><b>'+nf1.format(W(p,dim))+'</b><span>L/día esperados hoy</span></div>':'')+'<div class="k"><b>'+nf1.format(yp)+'</b><span>Pico (día '+tp+')</span></div><div class="k"><b>'+nf0.format(tot)+'</b><span>L proyectados '+(fin<LEN?'hasta secado':'en 305 d')+'</span></div>'+(act?'<div class="k"><b>'+nf0.format(hoy)+'</b><span>L acumulados (est.)</span></div>':'')+'</div>';
+ if(!isNaN(x.s))c+=cowChart(x,T);
+ if(x.dry!==Infinity&&!isNaN(x.s))c+='<p class="sub" style="margin:6px 0 0">'+(x.planned?'Secado sugerido (60 días antes del parto): ':'Secada el: ')+fmtN(x.dry)+'</p>';
+ if(!isNaN(x.ns))c+='<p class="sub" style="margin:2px 0 0">Siguiente lactancia desde el parto esperado: '+fmtN(x.ns)+'</p>';
+ var ins=[];
+ if(x.src==='fit')x.mk.forEach(function(m){if(m.k!=='s')return;var nx=x.ctr.filter(function(k){return k.t>m.t&&k.t-m.t<=14;})[0];if(nx){var r=nx.y/W(p,nx.t);if(r<0.85)ins.push('Tras «'+m.n+'» ('+m.f.split('-').reverse().join('/')+') el control del '+nx.f.split('-').reverse().join('/')+' quedó '+Math.round((1-r)*100)+'% por debajo de la curva.');}});
+ ins.forEach(function(t){c+='<p class="wn">'+esc(t)+'</p>';});
+ return c+quick(x)+'</div>';}
+function quick(x){var d=new Date();return '<form id="wqf" class="wq"><div><label for="wqf_f">Fecha del control</label><input id="wqf_f" name="f" type="date" value="'+d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'" required></div><div><label for="wqf_x">Litros del día</label><input id="wqf_x" name="x" type="number" step="0.1" min="0.1" required></div><button class="btn pri" type="submit">Agregar control</button></form>';}
+
+function herdCard(B){
+ var T=B.T,L=B.L,c='<div class="card" id="wh"><h2>Proyección de leche del hato</h2>';
+ if(!L.length||!(B.ha>0))return c+'<p class="none">Registra partos y controles de leche en las vacas (o llena «litros por vaca» en Lechería) para proyectar la producción del hato con curvas de Wood.</p></div>';
+ var S=calc(),lact=0,hoy=0;L.forEach(function(x){var y=dayY(x,T);if(y>0){lact++;hoy+=y;}});
+ var d0=new Date();var months=[],k,tot=0;
+ for(k=0;k<12;k++){var st=Date.UTC(d0.getFullYear(),d0.getMonth()+k,1)/864e5,en=Date.UTC(d0.getFullYear(),d0.getMonth()+k+1,1)/864e5,l=0,d;
+  for(d=st;d<en;d++){L.forEach(function(x){l+=dayY(x,d);});}
+  months.push({n:MN[new Date(st*864e5).getUTCMonth()],v:l});tot+=l;}
+ var mx=Math.max.apply(null,months.map(function(m){return m.v;}).concat([1]));
+ c+='<p class="sub">Suma las curvas de cada vaca con su parto, preñez y secado.'+(B.fuente==='calculadora'?' Las vacas sin controles usan la producción de la calculadora de Lechería.':'')+'</p>';
+ c+='<div class="wk"><div class="k"><b>'+lact+'</b><span>Vacas en lactancia hoy</span></div><div class="k"><b>'+nf0.format(hoy)+'</b><span>L/día proyectados hoy</span></div><div class="k"><b>'+(lact?nf1.format(hoy/lact):'—')+'</b><span>L/vaca/día</span></div><div class="k"><b>'+nf0.format(tot/1000)+' mil</b><span>L en 12 meses</span></div></div>';
+ c+='<div class="wb">'+months.map(function(m){return '<div title="'+nf0.format(m.v)+' L"><em>'+(m.v>=1000?nf1.format(m.v/1000)+'k':nf0.format(m.v))+'</em><i style="height:'+(m.v/mx*110)+'px"></i>'+m.n+'</div>';}).join('')+'</div>';
+ var cmp='';if(+S.lVaca>0&&+S.prod>0&&lact){var dv=(hoy/lact)/(+S.lVaca)-1;cmp='Calculadora de Lechería: '+nf1.format(+S.lVaca)+' L/vaca/día con '+nf0.format(+S.prod)+' vacas en producción ('+nf0.format(+S.prod*+S.lVaca)+' L/día). La proyección por curvas está '+(dv>=0?'+':'')+nf1.format(dv*100)+'% '+(dv>=0?'sobre':'bajo')+' ese promedio por vaca'+(lact!==+S.prod?' y hay '+lact+' vacas en lactancia contra '+nf0.format(+S.prod)+' en la calculadora':'')+'.';}
+ if(cmp)c+='<p class="wn">'+esc(cmp)+'</p>';
+ if(+S.precio>0)c+='<p class="sub" style="margin:6px 0 0">Ingreso por leche proyectado a 12 meses: <b>$'+nf0.format(tot*+S.precio)+'</b> (a $'+nf0.format(+S.precio)+'/L).</p>';
+ return c+'</div>';}
+
+var last={S:null},wired=false;
+window.__hw=function(sr,A,S){
+ last.S=S;last.A=A;last.sr=sr;
+ if(!sr.getElementById('wst')){var st=document.createElement('style');st.id='wst';st.textContent=CSS;sr.appendChild(st);}
+ var B=build(A),side=sr.getElementById('side'),det=sr.getElementById('det');
+ if(side&&side.firstElementChild&&!sr.getElementById('wh')){var h=document.createElement('div');h.innerHTML=herdCard(B);side.firstElementChild.after(h.firstElementChild);}
+ if(det&&S.sel){var a=A.filter(function(q){return q.id===S.sel;})[0],two=det.querySelector('.two');
+  if(a&&a.sexo!=='M'&&two&&!sr.getElementById('wc')){var x=B.L.filter(function(q){return q.a.id===a.id;})[0]||null,d2=document.createElement('div');d2.innerHTML=cowCard(x,B.T);two.before(d2.firstElementChild);}}
+ if(!wired){wired=true;sr.addEventListener('submit',function(e){
+  if(e.target.id!=='wqf')return;e.preventDefault();e.stopPropagation();
+  var f=e.target,id=last.S&&last.S.sel;if(!id)return;
+  try{var j=JSON.parse(localStorage.getItem('hojas_vida_v1'))||[],a=j.filter(function(q){return q.id===id;})[0];if(!a)return;
+   a.ev=a.ev||[];a.ev.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),t:'leche',f:f.elements.f.value,x:String(f.elements.x.value).trim(),d:''});
+   localStorage.setItem('hojas_vida_v1',JSON.stringify(j));window.dispatchEvent(new Event('storage'));}catch(err){}
+ },true);}
+};
+if(window.__hv&&window.__hv.draw){try{window.__hv.draw();}catch(e){}}
+})();
