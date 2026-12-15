@@ -78,7 +78,7 @@ function cfgHtml(nx){
   '<div><label for="crs">El consecutivo reinicia cada</label><select id="crs" data-c="reset"><option value="semana"'+(cfg.reset==='semana'?' selected':'')+'>Semana</option><option value="anio"'+(cfg.reset==='anio'?' selected':'')+'>Año</option></select></div>'+
   '<div><label for="cds">Destete a los (días)</label><input id="cds" data-c="destete" type="number" min="60" max="400" value="'+cfg.destete+'"></div>'+
   '<div><label for="cgo">Ganancia diaria objetivo (g/día)</label><input id="cgo" data-c="gdpObj" type="number" min="100" max="1500" value="'+cfg.gdpObj+'"></div>'+
-  '<div><label for="cpo">Peso objetivo (kg)</label><input id="cpo" data-c="pobj" type="number" min="100" max="700" value="'+cfg.pobj+'"></div></div><h3>Plan de manejo (según la edad)</h3>'+
+  '<div><label for="cpo">Peso objetivo de servicio (kg)</label><input id="cpo" data-c="pobj" type="number" min="100" max="700" value="'+cfg.pobj+'"></div></div><h3>Plan de manejo (según la edad)</h3>'+
   cfg.plan.map(function(p,i){return '<div class="pl"><input data-pi="'+i+'" data-pf="n" value="'+esc(p.n)+'" aria-label="Tarea"><input data-pi="'+i+'" data-pf="d" type="number" min="0" value="'+p.d+'" aria-label="Día de edad"><select data-pi="'+i+'" data-pf="sx" aria-label="Para"><option value=""'+(!p.sx?' selected':'')+'>Todos</option><option value="H"'+(p.sx==='H'?' selected':'')+'>Hembras</option><option value="M"'+(p.sx==='M'?' selected':'')+'>Machos</option></select><label style="margin:0;display:flex;gap:4px;align-items:center"><input style="width:auto;min-height:0" type="checkbox" data-pi="'+i+'" data-pf="on"'+(p.on?' checked':'')+'>activa</label><button class="btn sm" type="button" data-pdel="'+i+'">✕</button></div>';}).join('')+
   '<button class="btn sm" type="button" data-padd="1">+ Agregar tarea</button></details>';}
 
@@ -96,7 +96,7 @@ function chart(P,a,edad,tr){
  g+='<line x1="'+X(edad)+'" x2="'+X(edad)+'" y1="'+Tp+'" y2="'+(H-B)+'" stroke="#8a9a92" stroke-dasharray="2 4"/><text x="'+(X(edad)+4)+'" y="'+(Tp+10)+'" font-size="10" fill="currentColor">hoy</text>';
  g+='<line x1="'+X(p0.t)+'" y1="'+Y(ref(p0.t))+'" x2="'+X(xm)+'" y2="'+Y(ref(xm))+'" stroke="#2f9460" stroke-width="2" stroke-dasharray="6 4"/>';
  if(tr)g+='<line x1="'+X(p0.t)+'" y1="'+Y(tr.b+tr.m*p0.t)+'" x2="'+X(xm)+'" y2="'+Y(tr.b+tr.m*xm)+'" stroke="#c98a14" stroke-width="2" stroke-dasharray="3 4"/>';
- g+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(cfg.pobj)+'" y2="'+Y(cfg.pobj)+'" stroke="#cf5a4b" stroke-opacity=".6"/><text x="'+(W-R)+'" y="'+(Y(cfg.pobj)-4)+'" text-anchor="end" font-size="10" fill="#cf5a4b">objetivo '+cfg.pobj+' kg</text>';
+ g+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(cfg.pobj)+'" y2="'+Y(cfg.pobj)+'" stroke="#cf5a4b" stroke-opacity=".6"/><text x="'+(W-R)+'" y="'+(Y(cfg.pobj)-4)+'" text-anchor="end" font-size="10" fill="#cf5a4b">servicio '+cfg.pobj+' kg</text>';
  g+='<polyline fill="none" stroke="#4a7fc4" stroke-width="2.5" points="'+P.map(function(q){return X(q.t).toFixed(1)+','+Y(q.p).toFixed(1);}).join(' ')+'"/>';
  P.forEach(function(q){g+='<circle cx="'+X(q.t).toFixed(1)+'" cy="'+Y(q.p).toFixed(1)+'" r="4" fill="#4a7fc4"><title>'+fmtN(dn(q.f))+': '+q.p+' kg ('+q.t+' d)</title></circle>';});
  g+='<text x="'+(W/2)+'" y="'+H+'" text-anchor="middle" font-size="10" fill="currentColor" opacity=".7">días de edad</text><text x="12" y="'+(H/2)+'" font-size="10" fill="currentColor" opacity=".7" transform="rotate(-90 12 '+(H/2)+')">kg</text>';
@@ -108,12 +108,29 @@ function stats(a){
  if(c&&c.eta!=null)eta=fmtN(dn(a.fnac)+Math.round(c.eta));else if(cur&&cur.p>=cfg.pobj)eta='Ya lo alcanzó';
  return {P:P,tr:tr,cur:cur,gt:gt,gl:gl,c:c,eta:eta};}
 window.__ck=function(a){var s=stats(a);
- return '<div class="kp" style="margin-top:10px"><div class="k"><b>'+etapa(a)[0]+'</b><span>Etapa</span></div><div class="k"><b>'+edadTxt(a)+'</b><span>Edad</span></div><div class="k"><b>'+(s.cur?s.cur.p+' kg':'—')+'</b><span>Peso actual</span></div><div class="k"><b>'+s.gt+'</b><span>GDP total (g/día)</span></div><div class="k"><b>'+s.gl+'</b><span>GDP último pesaje</span></div><div class="k"><b>'+s.eta+'</b><span>Llega a '+cfg.pobj+' kg</span></div></div>';};
+ return '<div class="kp" style="margin-top:10px"><div class="k"><b>'+etapa(a)[0]+'</b><span>Etapa</span></div><div class="k"><b>'+edadTxt(a)+'</b><span>Edad</span></div><div class="k"><b>'+(s.cur?s.cur.p+' kg':'—')+'</b><span>Peso actual</span></div><div class="k"><b>'+s.gt+'</b><span>GDP total (g/día)</span></div><div class="k"><b>'+s.gl+'</b><span>GDP último pesaje</span></div><div class="k"><b>'+s.eta+'</b><span>Llega a '+cfg.pobj+' kg (servicio)</span></div></div>';};
 window.__cg=function(a){var s=stats(a),P=s.P,h;
  h='<div class="card"><h2>Curva de crecimiento (peso vs. edad)</h2>'+(s.c?s.c.svg+'<p class="sub" style="margin-top:6px"><span style="color:#4a7fc4">●</span> Pesajes reales &nbsp; <span style="color:#c98a14">- -</span> Tendencia de este animal &nbsp; <span style="color:#2f9460">- -</span> Referencia a '+cfg.gdpObj+' g/día'+(P.length<2?'<br>Con dos o más pesajes se calcula la tendencia.':'')+'</p>':'<p class="none">Aún no hay pesajes de #'+esc(a.n)+'. Registra el primero aquí abajo.</p>')+
   '<form id="cwf" data-aid="'+a.id+'" class="row" style="margin-top:10px;align-items:flex-end"><div><label for="cwf1">Fecha</label><input id="cwf1" name="f" type="date" value="'+iso(new Date())+'" max="'+iso(new Date())+'" required></div><div><label for="cwf2">Peso (kg)</label><input id="cwf2" name="p" type="number" step="0.1" min="1" max="1500" required></div><button class="btn pri" type="submit">Registrar pesaje</button></form></div>';
+ h+=projCard(a);
  if(P.length)h+='<div class="card"><h2>Pesajes</h2><div class="tw"><table class="cgt"><thead><tr><th>Fecha</th><th>Edad (d)</th><th>Peso (kg)</th><th>Δ kg</th><th>Días</th><th>GDP g/día</th></tr></thead><tbody>'+P.map(function(q,i){var pq=P[i-1],dk=pq?Math.round((q.p-pq.p)*10)/10:'',dt=pq?q.t-pq.t:'',g=pq&&dt>0?Math.round(dk/dt*1000):'';return '<tr><td>'+fmtN(dn(q.f))+'</td><td>'+q.t+'</td><td>'+q.p+'</td><td>'+dk+'</td><td>'+dt+'</td><td>'+g+'</td></tr>';}).join('')+'</tbody></table></div></div>';
  return h;};
+
+function repEv(a){var ev=(a.ev||[]).slice().sort(function(x,y){return x.f<y.f?-1:1;}),o={celo:null,srv:null,nc:0,ns:0,dg:null};ev.forEach(function(e){if(e.t==='celo'){o.celo=e;o.nc++;}else if(e.t==='insem'||e.t==='monta'){o.srv=e;o.ns++;}else if(e.t==='diag')o.dg=e;});return o;}
+function projCard(a){var s=stats(a),T=today(),f0=dn(a.fnac),ed=T-f0,tg=cfg.pobj,r=repEv(a),h='<div class="card"><h2>Proyección de peso y servicio</h2>';
+ if(!s.cur){return h+'<p class="none">Registra al menos un pesaje para proyectar.</p></div>';}
+ var sc=[];if(s.tr&&s.tr.m>0)sc.push(['Tendencia de este animal',s.tr.m,s.tr.b+s.tr.m*ed]);
+ if(s.P.length>1){var q=s.P[s.P.length-2],dt=s.cur.t-q.t;if(dt>0&&s.cur.p>q.p)sc.push(['Ritmo del último pesaje',(s.cur.p-q.p)/dt,s.cur.p+(s.cur.p-q.p)/dt*(ed-s.cur.t)]);}
+ var go=cfg.gdpObj/1000;sc.push(['Meta de '+cfg.gdpObj+' g/día',go,s.cur.p+go*(ed-s.cur.t)]);
+ h+='<p class="sub">Peso objetivo de servicio: <b>'+tg+' kg</b>. Último pesaje: '+s.cur.p+' kg el '+fmtN(dn(s.cur.f))+'.</p><div class="tw"><table class="cgt"><thead><tr><th>Escenario</th><th>g/día</th><th>Peso hoy (est.)</th><th>Días que faltan</th><th>Fecha</th><th>Edad al servicio</th></tr></thead><tbody>'+
+ sc.map(function(x){var ph=Math.max(x[2],s.cur.p),dl=ph>=tg?0:Math.ceil((tg-ph)/x[1]),fe=T+dl,em=(ed+dl)/30.4;return '<tr><td>'+x[0]+'</td><td>'+Math.round(x[1]*1000)+'</td><td>'+nf(ph)+' kg</td><td><b>'+(dl?dl+' d':'Ya llegó')+'</b></td><td>'+(dl?fmtN(fe):'—')+'</td><td>'+nf(em)+' m</td></tr>';}).join('')+'</tbody></table></div>';
+ if(sc.length===1)h+='<p class="sub">Con más pesajes se calculan la tendencia y el ritmo reales.</p>';
+ var base=sc[0],pr=[30,60,90].map(function(d){var pw=Math.max(s.cur.p,base[2])+base[1]*d;return '<div class="k"><b>'+nf(pw)+' kg</b><span>En '+d+' días ('+base[0].toLowerCase()+')</span></div>';}).join('');
+ h+='<h3>Peso proyectado</h3><div class="kp">'+pr+'</div>';
+ var ok=Math.max(base[2],s.cur.p)>=tg;
+ h+='<h3>Celos y servicios</h3><ul class="tk" style="max-height:none"><li><span>Último celo: <b>'+(r.celo?fmtN(dn(r.celo.f)):'sin registro')+'</b>'+(r.celo?' · próximo estimado '+fmtN(dn(r.celo.f)+21)+' (ciclo de 21 días)':'')+'<br><small style="color:var(--muted)">'+r.nc+' celo(s) registrado(s)</small></span></li><li><span>Último servicio: <b>'+(r.srv?fmtN(dn(r.srv.f))+(r.srv.x?' · '+esc(r.srv.x):''):'sin registro')+'</b><br><small style="color:var(--muted)">'+r.ns+' servicio(s)'+(r.dg?' · diagnóstico: '+esc(r.dg.x||'')+' ('+fmtN(dn(r.dg.f))+')':'')+'</small></span></li></ul>';
+ if(a.sexo!=='M'&&ok&&!r.srv)h+='<p class="sub" style="margin-top:8px">Ya alcanzó el peso de servicio y aún no tiene servicio registrado: conviene observar celos para inseminarla.</p>';
+ return h+'</div>';}
 window.__cm=function(a){var tk=tareas(a).map(function(o){return {a:a,t:o};});return tk.length?tlist(tk,false):'<p class="none">Todo el plan está al día.</p>';};
 
 // ---- acciones (dentro del shadow de Animales) ----
