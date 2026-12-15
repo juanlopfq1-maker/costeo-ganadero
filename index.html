@@ -1,4 +1,3 @@
-<p>prueba</p>
 <!doctype html>
 <html lang="es">
 <head>
@@ -22,6 +21,67 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Archivo",system
 .nav button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .nav button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 </style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script>
+// Sincroniza localStorage <-> Supabase. Local manda (funciona sin internet); gana el cambio más reciente.
+(function(){
+var K=['costeo_lecheria_v1','costeo_ternos_v1','ventas_animales_v1','animales_dep_v1','pesajes_ternos_v1'],W='pesajes_ternos_v1';
+var ls=localStorage,rawSet=Storage.prototype.setItem,dirty={},sb,fid,rol,sess,timer,msg='';
+function keys(){return rol==='trabajador'?[W]:K;}
+function ts(k){return Date.parse(ls.getItem('ts_'+k))||0;}
+Storage.prototype.setItem=function(k,v){rawSet.call(this,k,v);if(this===ls&&K.indexOf(k)>=0){rawSet.call(ls,'ts_'+k,new Date().toISOString());dirty[k]=1;clearTimeout(timer);timer=setTimeout(push,1500);ui();}};
+function ui(){var b=document.getElementById('syncBtn');if(!b)return;
+ b.textContent=!sess?'☁ Iniciar sesión':!navigator.onLine?'☁ Sin conexión':Object.keys(dirty).length?'☁ Pendiente':'☁ Sincronizado';}
+async function push(){if(!fid||!navigator.onLine)return;
+ for(var k of Object.keys(dirty)){if(keys().indexOf(k)<0){delete dirty[k];continue;}
+  var v;try{v=JSON.parse(ls.getItem(k));}catch(e){delete dirty[k];continue;}
+  var r=await sb.from('datos').upsert({finca_id:fid,clave:k,valor:v,updated_at:ls.getItem('ts_'+k)||new Date().toISOString()});
+  if(r.error){msg=r.error.message;break;}delete dirty[k];}
+ ui();}
+async function connect(){
+ var s=(await sb.auth.getSession()).data.session;sess=s;
+ if(!s){fid=rol=null;ui();return;}
+ fid=ls.getItem('sync_fid');rol=ls.getItem('sync_rol');
+ if(!navigator.onLine){ui();return;}
+ var m=await sb.from('miembros').select('finca_id,rol').limit(1);
+ if(m.error){msg=m.error.message;ui();return;}
+ if(m.data.length){fid=m.data[0].finca_id;rol=m.data[0].rol;}
+ else if(confirm('Tu usuario aún no pertenece a ninguna finca. ¿Crear tu finca?')){
+  var c=await sb.rpc('crear_finca',{nombre:'Finca Triángulo'});if(c.error){msg=c.error.message;ui();return;}fid=c.data;rol='dueno';}
+ else{ui();return;}
+ rawSet.call(ls,'sync_fid',fid);rawSet.call(ls,'sync_rol',rol);
+ var r=await sb.from('datos').select('clave,valor,updated_at').eq('finca_id',fid),changed=false,seen={};
+ if(r.error){msg=r.error.message;ui();return;}
+ r.data.forEach(function(d){seen[d.clave]=1;var t=Date.parse(d.updated_at);
+  if(t>ts(d.clave)){rawSet.call(ls,d.clave,JSON.stringify(d.valor));rawSet.call(ls,'ts_'+d.clave,d.updated_at);changed=true;}
+  else if(t<ts(d.clave))dirty[d.clave]=1;});
+ keys().forEach(function(k){if(!seen[k]&&ls.getItem(k)!==null){if(!ts(k))rawSet.call(ls,'ts_'+k,new Date().toISOString());dirty[k]=1;}});
+ if(changed){location.reload();return;}
+ await push();}
+function dlg(){var d=document.getElementById('syncDlg');d.innerHTML='';var h='';
+ if(!sess)h='<h3>Iniciar sesión</h3><input id="sE" type="email" placeholder="Correo" autocomplete="username"><input id="sP" type="password" placeholder="Clave (mín. 6)" autocomplete="current-password"><div><button id="sIn">Entrar</button> <button id="sUp">Crear cuenta</button></div>';
+ else h='<h3>'+sess.user.email+'</h3><p>'+(rol==='dueno'?'Dueño':rol==='trabajador'?'Trabajador (solo pesajes)':'Sin finca')+' · '+(Object.keys(dirty).length?Object.keys(dirty).length+' cambio(s) pendiente(s)':'todo sincronizado')+'</p>'+
+  (rol==='dueno'?'<input id="sW" type="email" placeholder="Correo del trabajador (ya registrado)"><button id="sAdd">Agregar trabajador</button>':'')+'<div><button id="sOut">Cerrar sesión</button></div>';
+ d.innerHTML=h+'<p id="sM" style="color:#a33;font-size:13px">'+msg+'</p><button id="sX">Cerrar</button>';
+ function q(i){return d.querySelector('#'+i);}
+ q('sX').onclick=function(){d.close();};
+ if(!sess){q('sIn').onclick=async function(){var r=await sb.auth.signInWithPassword({email:q('sE').value,password:q('sP').value});if(r.error){msg=r.error.message;return dlg();}msg='';d.close();connect();};
+  q('sUp').onclick=async function(){var r=await sb.auth.signUp({email:q('sE').value,password:q('sP').value});msg=r.error?r.error.message:'Cuenta creada. Si pide confirmar, revisa tu correo y luego entra.';dlg();};}
+ else{q('sOut').onclick=async function(){await sb.auth.signOut();d.close();connect();};
+  if(q('sAdd'))q('sAdd').onclick=async function(){var r=await sb.rpc('agregar_trabajador',{fid:fid,correo:q('sW').value});msg=r.error?r.error.message:'Trabajador agregado.';dlg();};}
+ d.showModal();}
+addEventListener('DOMContentLoaded',function(){
+ var b=document.createElement('button');b.id='syncBtn';b.type='button';b.style.cssText='position:fixed;top:8px;right:8px;z-index:50;font:600 12px Archivo,sans-serif;padding:6px 10px;border-radius:99px;border:1px solid #d6ded8;background:#fff;color:#14231d';
+ var d=document.createElement('dialog');d.id='syncDlg';d.style.cssText='border:1px solid #d6ded8;border-radius:12px;padding:16px;max-width:320px;font:14px Archivo,sans-serif';
+ document.body.append(b,d);b.onclick=function(){if(!window.supabase){alert('Sin conexión: la sincronización estará disponible cuando haya internet.');return;}dlg();};
+ if(!window.supabase){b.textContent='☁ Sin conexión';return;}
+ sb=supabase.createClient('https://owpxxhugumovxdlnqwlw.supabase.co','sb_publishable_U0kzVFetyUgyvRJrlbu6JA_VXW5igbk');
+ ui();connect();
+ addEventListener('online',connect);addEventListener('offline',ui);
+ document.addEventListener('visibilitychange',function(){if(!document.hidden)connect();});
+ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');});
+})();
+</script>
 </head>
 <body>
 <div id="hL"></div>
