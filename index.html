@@ -31,6 +31,8 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Archivo",system
 #syncBtn .dot.ok{background:#3aa66b}#syncBtn .dot.warn{background:#d9a21b}
 #gate{position:fixed;inset:0;z-index:100;overflow:auto;background:var(--bg);color:var(--ink);display:flex;align-items:center;justify-content:center;padding:20px;font-family:inherit}
 #gate[hidden]{display:none}
+#land{position:fixed;inset:0;z-index:99;overflow:auto;background:var(--bg);color:var(--ink);display:flex;align-items:center;justify-content:center;padding:20px;font-family:inherit}
+#land[hidden]{display:none}
 .gc{width:100%;max-width:380px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px}
 .gc h1{margin:0 0 4px;font-size:1.5rem}.gc h2{margin:0 0 6px;font-size:1.2rem}
 .gc .gs{margin:0 0 16px;color:var(--muted);font-size:.95rem;line-height:1.4}
@@ -65,7 +67,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Archivo",system
 .gw .gc h1{font-size:1.6rem;letter-spacing:-.01em}
 .gw .gc .pri:hover:not(:disabled){filter:brightness(1.15)}.gw .gc .sec:hover:not(:disabled),.gw .gc .gt button:not(.on):hover{background:rgba(127,127,127,.1)}
 .gw .gc input:focus-visible,.gw .gc button:focus-visible{outline:2px solid #3aa66b;outline-offset:2px}
-@media(max-width:859px){#gate{padding:12px}.gw{grid-template-columns:1fr;max-width:460px;border-radius:18px}.gh{padding:20px 20px 18px;gap:8px}.gk{font-size:1.3rem;margin-top:4px}.gq,.gf{display:none}.gh::after{display:none}.gw .gc{padding:20px}.gw .gc h1{font-size:1.35rem}}
+@media(max-width:859px){#gate,#land{padding:12px}.gw{grid-template-columns:1fr;max-width:460px;border-radius:18px}.gh{padding:20px 20px 18px;gap:8px}.gk{font-size:1.3rem;margin-top:4px}.gq,.gf{display:none}.gh::after{display:none}.gw .gc{padding:20px}.gw .gc h1{font-size:1.35rem}}
 #syncDlg{border:1px solid var(--line);border-radius:14px;padding:18px;width:min(340px,92vw);background:var(--card);color:var(--ink);font-family:inherit}
 #syncDlg::backdrop{background:rgba(0,0,0,.45)}
 #syncDlg h3{margin:0 0 4px;font-size:1.05rem;word-break:break-all}
@@ -78,12 +80,12 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Archivo",system
 #syncToast{position:fixed;left:50%;transform:translateX(-50%);bottom:84px;z-index:120;background:var(--ink);color:var(--bg);padding:9px 14px;border-radius:10px;font-size:.88rem;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90vw;text-align:center}
 #syncToast.show{opacity:1}
 </style>
-<script src="fincas.js?v=1"></script>
+<script src="fincas.js?v=2"></script>
 <script>
 // Cuenta y sincronización: localStorage <-> Supabase. Lo local manda (funciona sin internet); gana el cambio más reciente.
 (function(){
 var K=['costeo_lecheria_v1','costeo_ternos_v1','ventas_animales_v1','animales_dep_v1','pesajes_ternos_v1','hojas_vida_v1','crias_cfg_v1'],W='pesajes_ternos_v1';
-var ls=localStorage,rawSet=Storage.prototype.setItem,dirty={},sb,fid,rol,sess,timer,busy=false,gate,chip,dlg,toastEl,step='in',dmsg='',dmsgOk=false,tt;
+var ls=localStorage,rawSet=Storage.prototype.setItem,dirty={},sb,fid,rol,sess,timer,busy=false,gate,land,chip,dlg,toastEl,step='in',dmsg='',dmsgOk=false,tt;
 function $(s,r){return (r||document).querySelector(s);}
 function keys(){return rol==='trabajador'?[W]:K;}
 function ts(k){return Date.parse(ls.getItem('ts_'+k))||0;}
@@ -115,11 +117,19 @@ async function push(){if(!fid||!navigator.onLine||!sb)return;var fail=false;
   if(r.error){fail=true;break;}delete dirty[k];}
  if(!fail)stamp();else{clearTimeout(timer);timer=setTimeout(push,30000);}
  ui();}
-function inert(on){Array.prototype.forEach.call(document.body.children,function(e){if(e!==gate&&e!==chip&&e!==dlg&&e!==toastEl)e.inert=on;});}
-function hideGate(){if(!gate||gate.hidden)return;gate.hidden=true;inert(false);if(chip)chip.hidden=false;}
+function inert(on){Array.prototype.forEach.call(document.body.children,function(e){if(e!==gate&&e!==land&&e!==chip&&e!==dlg&&e!==toastEl)e.inert=on||!!(land&&!land.hidden);});}
+function hideGate(){if(!gate||gate.hidden)return;gate.hidden=true;if(land)land.hidden=true;inert(false);if(chip)chip.hidden=false;}
 function showGate(s,m,ok){if(!gate)return;step=s;gate.hidden=false;inert(true);if(chip)chip.hidden=true;if(dlg&&dlg.open)dlg.close();drawGate(m,ok);}
 function msgSet(t,ok){var e=$('#gM',gate);if(e){e.textContent=t||'';e.className='gm'+(ok?' ok':'');}}
 var HERO='<aside class="gh"><div class="gb"><span class="gl"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c3.5 4.2 6 7 6 10a6 6 0 0 1-12 0c0-3 2.5-5.8 6-10z"/></svg></span>Costeo ganadero</div><div class="gk">El costo real de cada litro y cada kilo de tu finca.</div><p class="gq">Lechería, cría y levante y carne en una sola herramienta, hecha para el trabajo del campo.</p><ul class="gf"><li><i><svg viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"5\" y=\"3\" width=\"14\" height=\"18\" rx=\"2\"/><path d=\"M8 7h8M8 12h2M12 12h2M16 12h0M8 16h2M12 16h2\"/></svg></i><div><b>Costo por litro y por kilo</b><span>Desglose en porcentajes de mano de obra, alimento, depreciación y gastos financieros.</span></div></li><li><i><svg viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z\"/><path d=\"M14 3v5h5M9 13h6M9 17h4\"/></svg></i><div><b>Hoja de vida de cada animal</b><span>Reproducción, salud, producción y análisis genómico con su PDF.</span></div></li><li><i><svg viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 17l6-6 4 4 8-8\"/><path d=\"M15 7h6v6\"/></svg></i><div><b>Cría y levante</b><span>Curvas de crecimiento, proyección de peso y días que faltan para el servicio.</span></div></li><li><i><svg viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0\"/><circle cx=\"12\" cy=\"19\" r=\"1\"/></svg></i><div><b>Funciona sin internet</b><span>Trabaja en el potrero y sincroniza cuando vuelva la señal. Varias fincas en una cuenta.</span></div></li></ul></aside>';
+function showLand(){var em=ls.getItem('sync_email'),fz=window.__fz,g=guest()&&!hasToken(),
+ who=(g?'Estás en modo sin cuenta: tus datos quedan solo en este dispositivo.':'Sesión iniciada'+(em?' como <b id="lEm"></b>':'')+'.')+(fz?' Finca: <b id="lFn"></b>.':'');
+ land.innerHTML='<div class="gw">'+HERO+'<div class="gc" role="dialog" aria-modal="true" aria-label="Bienvenida"><h1>Bienvenido de nuevo</h1><p class="gs">'+who+'</p><button class="pri" id="lGo" type="button">Entrar a la app</button><hr><button class="sec" id="lSw" type="button">'+(g?'Iniciar sesión o crear cuenta':'Usar otra cuenta')+'</button></div></div>';
+ var a=land.querySelector('#lEm');if(a)a.textContent=em;a=land.querySelector('#lFn');if(a)a.textContent=fz.name();
+ land.hidden=false;inert(true);
+ land.querySelector('#lGo').onclick=function(){land.hidden=true;inert(gate&&!gate.hidden);};
+ land.querySelector('#lSw').onclick=function(){land.hidden=true;showGate('in');};
+ if(innerWidth>=860)try{land.querySelector('#lGo').focus({preventScroll:true});}catch(x){}}
 function drawGate(m,ok){var em=ls.getItem('sync_email')||'',h='',up=step==='up';
  if(step==='in'||step==='up'){
   h='<h1>'+(up?'Crea tu cuenta':'Entra a tu finca')+'</h1><p class="gs">Tus datos, guardados y disponibles en todos tus dispositivos.</p>'+
@@ -205,7 +215,7 @@ async function connect1(){
    rawSet.call(ls,d.clave,JSON.stringify(v));rawSet.call(ls,'ts_'+d.clave,v===d.valor?d.updated_at:new Date().toISOString());changed=true;}
   else if(t<ts(d.clave))dirty[d.clave]=1;});
  keys().forEach(function(k){if(!seen[k]&&ls.getItem(k)!==null){if(!ts(k))rawSet.call(ls,'ts_'+k,new Date().toISOString());dirty[k]=1;}});
- if(changed){stamp();try{sessionStorage.setItem('sync_toast','Datos actualizados desde la nube.');}catch(e){}location.reload();return;}
+ if(changed){stamp();try{sessionStorage.setItem('sync_toast','Datos actualizados desde la nube.');if(land&&land.hidden)sessionStorage.setItem('lp_skip','1');}catch(e){}location.reload();return;}
  await push();}
 function drawDlg(){var s=signed(),h='';
  if(!s){h='<h3>Sin sesión</h3><p>'+(guest()?'Estás usando la app sin cuenta: tus datos solo están en este dispositivo.':'Inicia sesión para guardar tus datos en la nube.')+'</p><button class="pri" id="dIn" type="button">Iniciar sesión o crear cuenta</button><button id="dX" type="button">Cerrar</button>';}
@@ -229,6 +239,9 @@ addEventListener('DOMContentLoaded',function(){
  dlg=document.createElement('dialog');dlg.id='syncDlg';
  toastEl=document.createElement('div');toastEl.id='syncToast';toastEl.setAttribute('role','status');
  document.body.append(chip,gate,dlg,toastEl);
+ land=document.createElement('div');land.id='land';land.hidden=true;document.body.appendChild(land);
+ var sk=false;try{sk=sessionStorage.getItem('lp_skip')==='1';sessionStorage.removeItem('lp_skip');}catch(e){}
+ if(!sk&&(guest()||hasToken()))showLand();
  var pt;try{pt=sessionStorage.getItem('sync_toast');sessionStorage.removeItem('sync_toast');}catch(e){}if(pt)toast(pt);
  chip.onclick=function(){if(!sb){toast('Sin conexión: la cuenta estará disponible cuando haya internet.');return;}if(!signed()){showGate('in');return;}drawDlg();dlg.showModal();};
  ui();
@@ -1346,7 +1359,7 @@ pBuild();
 buildInputs();buildDebts();render();onScroll();
 })(window.__dT);
 </script>
-<script src="animales.js?v=9"></script>
+<script src="animales.js?v=10"></script>
 <script src="wood.js?v=4"></script>
 <script src="crias.js?v=10"></script>
 <script src="genpdf.js?v=1"></script>
