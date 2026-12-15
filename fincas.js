@@ -4,7 +4,7 @@ var P=Storage.prototype,g=P.getItem,s=P.setItem,r=P.removeItem,ls=window.localSt
 var L=[{id:DEF,n:'Finca Triángulo'}];
 try{var x=JSON.parse(g.call(ls,'fincas_v1'));if(Array.isArray(x)&&x.length&&x[0].id===DEF)L=x;}catch(e){}
 var act=g.call(ls,'finca_activa')||DEF;if(!L.some(function(f){return f.id===act;}))act=DEF;
-var base=['costeo_lecheria_v1','costeo_ternos_v1','ventas_animales_v1','animales_dep_v1','pesajes_ternos_v1','hojas_vida_v1','crias_cfg_v1'],map={};
+var base=['costeo_lecheria_v1','costeo_ternos_v1','ventas_animales_v1','animales_dep_v1','pesajes_ternos_v1','hojas_vida_v1','crias_cfg_v1','inventario_v1'],map={};
 base.forEach(function(k){map[k]=1;map['ts_'+k]=1;});['sync_fid','sync_rol','sync_last'].forEach(function(k){map[k]=1;});
 function nm(k,id){return (id!==DEF&&map[k])?k+'@'+id:k;}
 P.getItem=function(k){return g.call(this,this===ls?nm(k,act):k);};
