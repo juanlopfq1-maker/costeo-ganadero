@@ -1,7 +1,7 @@
 // Cria y levante: listado aparte de crias (nacimiento -> destete -> levante), numero automatico (anio+semana+consecutivo) y plan de manejo.
 (function(){
 var CK='crias_cfg_v1',MN=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
-var DEF={yd:2,sep:'',pad:2,reset:'semana',destete:210,plan:[
+var DEF={yd:2,sep:'',pad:2,reset:'semana',destete:210,gdpObj:600,pobj:330,plan:[
  {id:'p1',n:'Curar ombligo y calostro',d:1,sx:'',on:1},
  {id:'p2',n:'Desparasitación',d:90,sx:'',on:1},
  {id:'p3',n:'Vacuna brucelosis (hembras, 3 a 8 meses)',d:120,sx:'H',on:1},
@@ -13,7 +13,7 @@ var host=document.createElement('div');host.id='hC';host.hidden=true;hA.after(ho
 var nC=document.createElement('button');nC.type='button';nC.id='nC';nC.setAttribute('aria-pressed','false');nC.textContent='Cría y levante';
 var nA=document.getElementById('nA'),nL=document.getElementById('nL'),nT=document.getElementById('nT'),hL=document.getElementById('hL'),hT=document.getElementById('hT');
 nA.after(nC);
-var sr=host.attachShadow({mode:'open'}),cfg=load(),S={fil:'todos',q:'',msg:''};
+var sr=host.attachShadow({mode:'open'}),cfg=load(),S={fil:'todos',q:'',msg:'',sel:''};
 function load(){var c={};try{c=JSON.parse(localStorage.getItem(CK))||{};}catch(e){}var o=JSON.parse(JSON.stringify(DEF));Object.keys(c).forEach(function(k){if(k!=='plan')o[k]=c[k];});if(Array.isArray(c.plan))o.plan=c.plan;return o;}
 function saveCfg(){try{localStorage.setItem(CK,JSON.stringify(cfg));}catch(e){}}
 function esc(t){return String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
@@ -84,7 +84,7 @@ function drawCard(){
  h+=rows.length?'<div class="tw"><table><thead><tr><th>N°</th><th>Sexo</th><th>Etapa</th><th>Edad</th><th>Madre</th><th>Primer peso</th><th>Peso actual</th><th>GDP g/día</th><th>Próxima tarea</th><th></th></tr></thead><tbody>'+rows.map(function(a){
   var e=etapa(a),ps=pesos(a),f=ps[0],l=ps[ps.length-1],g='—';if(ps.length>1){var dd=dn(l.f)-dn(f.f);if(dd>0)g=Math.round((l.p-f.p)/dd*1000);}
   var tk=tareas(a)[0],tx='—';if(tk)tx=esc(tk.p.n)+' <span class="bd '+(tk.dif<0?'r':tk.dif<=14?'w':'')+'">'+(tk.dif<0?'vencida':fmtN(tk.due))+'</span>';
-  return '<tr><td><b>#'+esc(a.n)+'</b></td><td>'+(a.sexo==='M'?'Macho':'Hembra')+'</td><td><span class="bd '+e[1]+'">'+e[0]+'</span></td><td>'+edadTxt(a)+'</td><td>'+(a.madre?'#'+esc(a.madre):'—')+'</td><td>'+(f?f.p+' kg':'—')+'</td><td>'+(l?l.p+' kg':'—')+'</td><td>'+g+'</td><td>'+tx+'</td><td><button class="btn" type="button" data-open="'+a.id+'">Hoja de vida</button> <button class="btn" type="button" data-hato="'+a.id+'">Al hato</button> <button class="btn" type="button" data-vend="'+a.id+'">Vendido</button></td></tr>';}).join('')+'</tbody></table></div>':'<p class="none">Aún no hay animales aquí. Se agregan solos al registrar un parto en la hoja de vida de la vaca, o marca «Cría y levante» en el grupo de cualquier animal.</p>';
+  return '<tr><td><b>#'+esc(a.n)+'</b></td><td>'+(a.sexo==='M'?'Macho':'Hembra')+'</td><td><span class="bd '+e[1]+'">'+e[0]+'</span></td><td>'+edadTxt(a)+'</td><td>'+(a.madre?'#'+esc(a.madre):'—')+'</td><td>'+(f?f.p+' kg':'—')+'</td><td>'+(l?l.p+' kg':'—')+'</td><td>'+g+'</td><td>'+tx+'</td><td><button class="btn pri" type="button" data-evo="'+a.id+'">Evolución</button> <button class="btn" type="button" data-open="'+a.id+'">Hoja de vida</button> <button class="btn" type="button" data-hato="'+a.id+'">Al hato</button> <button class="btn" type="button" data-vend="'+a.id+'">Vendido</button></td></tr>';}).join('')+'</tbody></table></div>':'<p class="none">Aún no hay animales aquí. Se agregan solos al registrar un parto en la hoja de vida de la vaca, o marca «Cría y levante» en el grupo de cualquier animal.</p>';
  h+='</div>';
  var nx=window.__nn(iso(new Date()));
  h+='<div class="card"><details><summary>Numeración y plan de manejo</summary><p class="sub" style="margin-top:8px">Próximo número hoy: <b>'+esc(nx.n)+'</b>. Formato: año + semana + consecutivo. Los avisos son valores típicos, confírmalos con tu veterinario.</p><div class="cf">'+
@@ -92,14 +92,52 @@ function drawCard(){
   '<div><label for="csep">Separador</label><select id="csep" data-c="sep"><option value=""'+(cfg.sep===''?' selected':'')+'>Ninguno</option><option value="-"'+(cfg.sep==='-'?' selected':'')+'>Guion (-)</option><option value="."'+(cfg.sep==='.'?' selected':'')+'>Punto (.)</option></select></div>'+
   '<div><label for="cpad">Dígitos del consecutivo</label><select id="cpad" data-c="pad"><option value="2"'+(cfg.pad==2?' selected':'')+'>2 (01)</option><option value="3"'+(cfg.pad==3?' selected':'')+'>3 (001)</option><option value="4"'+(cfg.pad==4?' selected':'')+'>4 (0001)</option></select></div>'+
   '<div><label for="crs">El consecutivo reinicia cada</label><select id="crs" data-c="reset"><option value="semana"'+(cfg.reset==='semana'?' selected':'')+'>Semana</option><option value="anio"'+(cfg.reset==='anio'?' selected':'')+'>Año</option></select></div>'+
-  '<div><label for="cds">Destete a los (días)</label><input id="cds" data-c="destete" type="number" min="60" max="400" value="'+cfg.destete+'"></div></div><h3>Plan de manejo (según la edad)</h3>'+
+  '<div><label for="cds">Destete a los (días)</label><input id="cds" data-c="destete" type="number" min="60" max="400" value="'+cfg.destete+'"></div><div><label for="cgo">Ganancia diaria objetivo (g/día)</label><input id="cgo" data-c="gdpObj" type="number" min="100" max="1500" value="'+cfg.gdpObj+'"></div><div><label for="cpo">Peso objetivo (kg)</label><input id="cpo" data-c="pobj" type="number" min="100" max="700" value="'+cfg.pobj+'"></div></div><h3>Plan de manejo (según la edad)</h3>'+
   cfg.plan.map(function(p,i){return '<div class="pl"><input data-pi="'+i+'" data-pf="n" value="'+esc(p.n)+'" aria-label="Tarea"><input data-pi="'+i+'" data-pf="d" type="number" min="0" value="'+p.d+'" aria-label="Día de edad"><select data-pi="'+i+'" data-pf="sx" aria-label="Para"><option value=""'+(!p.sx?' selected':'')+'>Todos</option><option value="H"'+(p.sx==='H'?' selected':'')+'>Hembras</option><option value="M"'+(p.sx==='M'?' selected':'')+'>Machos</option></select><label style="margin:0;display:flex;gap:4px;align-items:center"><input style="width:auto;min-height:0" type="checkbox" data-pi="'+i+'" data-pf="on"'+(p.on?' checked':'')+'>activa</label><button class="btn" type="button" data-pdel="'+i+'">✕</button></div>';}).join('')+
   '<button class="btn" type="button" data-padd="1">+ Agregar tarea</button></details></div></div>';
  return h;}
-function draw(){sr.innerHTML='<style>'+CSS+'</style>'+drawCard();S.msg='';}
+var EVL={insem:'Inseminación',diag:'Diagnóstico',parto:'Parto',aborto:'Aborto',celo:'Celo',salud:'Salud',prev:'Manejo',leche:'Control de leche',seca:'Secado',nota:'Nota'};
+function lsq(P){var n=P.length,sx=0,sy=0,sxx=0,sxy=0;P.forEach(function(q){sx+=q.t;sy+=q.p;sxx+=q.t*q.t;sxy+=q.t*q.p;});var d=n*sxx-sx*sx;if(n<2||d===0)return null;var m=(n*sxy-sx*sy)/d;return {m:m,b:(sy-m*sx)/n};}
+function chart(P,a,f0,edad,tr){
+ var W=680,H=280,L=44,B=28,R=12,Tp=12,last=P[P.length-1],ob=cfg.gdpObj/1000,p0=P[0];
+ var xm=Math.max(last.t,edad,60)+30,eta=null;
+ if(tr&&tr.m>0&&last.p<cfg.pobj){eta=(cfg.pobj-tr.b)/tr.m;if(eta>0&&eta<1500)xm=Math.max(xm,eta+20);else eta=null;}
+ function ref(t){return p0.p+(t-p0.t)*ob;}
+ var ym=Math.max(last.p,ref(xm),cfg.pobj*(eta?1:0),tr?tr.b+tr.m*xm:0);ym=Math.ceil(ym*1.08/50)*50;
+ function X(t){return L+t/xm*(W-L-R);}function Y(p){return H-B-p/ym*(H-B-Tp);}
+ var g='',i,st=ym>400?100:50;
+ for(i=0;i<=ym;i+=st)g+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(i)+'" y2="'+Y(i)+'" stroke="rgba(127,127,127,.25)"/><text x="'+(L-6)+'" y="'+(Y(i)+4)+'" text-anchor="end" font-size="11" fill="currentColor">'+i+'</text>';
+ var sx=xm>500?100:xm>200?50:30;for(i=0;i<=xm;i+=sx)g+='<text x="'+X(i)+'" y="'+(H-8)+'" text-anchor="middle" font-size="11" fill="currentColor">'+i+'</text>';
+ g+='<line x1="'+X(edad)+'" x2="'+X(edad)+'" y1="'+Tp+'" y2="'+(H-B)+'" stroke="#8a9a92" stroke-dasharray="2 4"/><text x="'+(X(edad)+4)+'" y="'+(Tp+10)+'" font-size="10" fill="currentColor">hoy</text>';
+ g+='<line x1="'+X(p0.t)+'" y1="'+Y(ref(p0.t))+'" x2="'+X(xm)+'" y2="'+Y(ref(xm))+'" stroke="#2f9460" stroke-width="2" stroke-dasharray="6 4"/>';
+ if(tr)g+='<line x1="'+X(p0.t)+'" y1="'+Y(tr.b+tr.m*p0.t)+'" x2="'+X(xm)+'" y2="'+Y(tr.b+tr.m*xm)+'" stroke="#c98a14" stroke-width="2" stroke-dasharray="3 4"/>';
+ g+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(cfg.pobj)+'" y2="'+Y(cfg.pobj)+'" stroke="#cf5a4b" stroke-opacity=".6"/><text x="'+(W-R)+'" y="'+(Y(cfg.pobj)-4)+'" text-anchor="end" font-size="10" fill="#cf5a4b">objetivo '+cfg.pobj+' kg</text>';
+ g+='<polyline fill="none" stroke="#4a7fc4" stroke-width="2.5" points="'+P.map(function(q){return X(q.t).toFixed(1)+','+Y(q.p).toFixed(1);}).join(' ')+'"/>';
+ P.forEach(function(q){g+='<circle cx="'+X(q.t).toFixed(1)+'" cy="'+Y(q.p).toFixed(1)+'" r="4" fill="#4a7fc4"><title>'+fmtN(dn(q.f))+': '+q.p+' kg ('+q.t+' d)</title></circle>';});
+ g+='<text x="'+(W/2)+'" y="'+(H-0)+'" text-anchor="middle" font-size="10" fill="currentColor" opacity=".7">días de edad</text><text x="12" y="'+(H/2)+'" font-size="10" fill="currentColor" opacity=".7" transform="rotate(-90 12 '+(H/2)+')">kg</text>';
+ return {svg:'<svg viewBox="0 0 '+W+' '+H+'" width="100%" role="img" aria-label="Curva de crecimiento de #'+esc(a.n)+'" style="color:var(--ink);max-width:820px;display:block">'+g+'</svg>',eta:eta};}
+function detail(a){
+ var f0=dn(a.fnac),edad=edadD(a),ps=pesos(a),P=ps.map(function(q){return {t:dn(q.f)-f0,p:q.p,f:q.f};}).filter(function(q){return !isNaN(q.t);}),T=today();
+ var h='<div class="wrap">'+(S.msg?'<p class="ok">'+esc(S.msg)+'</p>':'')+'<div class="row" style="margin-bottom:10px"><button class="btn" type="button" data-back="1">← Volver al listado</button><button class="btn" type="button" data-open="'+a.id+'">Abrir hoja de vida completa</button></div>';
+ h+='<div class="card"><h2>#'+esc(a.n)+' · '+(a.sexo==='M'?'Macho':'Hembra')+' · '+etapa(a)[0]+'</h2><p class="sub">Nació el '+(isNaN(f0)?'—':fmtN(f0))+(a.madre?' · Madre #'+esc(a.madre):'')+(a.padre?' · Padre '+esc(a.padre):'')+(a.num?' · Número automático (semana '+a.num.w+')':'')+'</p>';
+ var tr=P.length>=2?lsq(P):null,gt='—',gl='—',cur=P.length?P[P.length-1]:null;
+ if(P.length>1){var dd=P[P.length-1].t-P[0].t;if(dd>0)gt=Math.round((cur.p-P[0].p)/dd*1000);var q=P[P.length-2],d2=cur.t-q.t;if(d2>0)gl=Math.round((cur.p-q.p)/d2*1000);}
+ var c=P.length?chart(P,a,f0,edad,tr):null,etaTxt='—';
+ if(c&&c.eta!=null)etaTxt=fmtN(f0+Math.round(c.eta));else if(cur&&cur.p>=cfg.pobj)etaTxt='Ya lo alcanzó';
+ h+='<div class="kp"><div class="k"><b>'+edadTxt(a)+'</b><span>Edad</span></div><div class="k"><b>'+(cur?cur.p+' kg':'—')+'</b><span>Peso actual</span></div><div class="k"><b>'+gt+'</b><span>GDP total (g/día)</span></div><div class="k"><b>'+gl+'</b><span>GDP último pesaje</span></div><div class="k"><b>'+etaTxt+'</b><span>Llega a '+cfg.pobj+' kg (tendencia)</span></div></div></div>';
+ h+='<div class="card"><h2>Evolución del peso en el tiempo</h2>'+(c?c.svg+'<p class="sub" style="margin-top:6px"><span style="color:#4a7fc4">●</span> Pesajes reales &nbsp; <span style="color:#c98a14">- -</span> Tendencia de este animal &nbsp; <span style="color:#2f9460">- -</span> Referencia a '+cfg.gdpObj+' g/día (editable en configuración)'+(P.length<2?'<br>Con dos o más pesajes se calcula la tendencia.':'')+'</p>':'<p class="none">Aún no hay pesajes de #'+esc(a.n)+'. Registra el primero aquí abajo.</p>')+
+  '<form id="cwf" class="row" style="margin-top:10px;align-items:flex-end"><div><label for="cwf1">Fecha</label><input id="cwf1" name="f" type="date" value="'+iso(new Date())+'" max="'+iso(new Date())+'" required></div><div><label for="cwf2">Peso (kg)</label><input id="cwf2" name="p" type="number" step="0.1" min="1" max="1500" required></div><button class="btn pri" type="submit">Registrar pesaje</button></form></div>';
+ if(P.length){h+='<div class="card"><h2>Pesajes</h2><div class="tw"><table style="min-width:520px"><thead><tr><th>Fecha</th><th>Edad (d)</th><th>Peso (kg)</th><th>Δ kg</th><th>Días</th><th>GDP g/día</th></tr></thead><tbody>'+P.map(function(q,i){var pq=P[i-1],dk=pq?Math.round((q.p-pq.p)*10)/10:'',dt=pq?q.t-pq.t:'',g=pq&&dt>0?Math.round(dk/dt*1000):'';return '<tr><td>'+fmtN(dn(q.f))+'</td><td>'+q.t+'</td><td>'+q.p+'</td><td>'+dk+'</td><td>'+dt+'</td><td>'+g+'</td></tr>';}).join('')+'</tbody></table></div></div>';}
+ var tk=tareas(a),ev=(a.ev||[]).slice().sort(function(x,y){return x.f<y.f?1:x.f>y.f?-1:0;}).slice(0,15);
+ h+='<div class="top"><div class="card"><h2>Plan de manejo</h2>'+(tk.length?'<ul class="tk">'+tk.map(function(o){return '<li class="'+(o.dif<0?'v':'p')+'"><span><b>'+esc(o.p.n)+'</b><br><small style="color:var(--muted)">'+(o.dif<0?'vencida hace '+(-o.dif)+' d':o.dif===0?'es hoy':'en '+o.dif+' d')+' · '+fmtN(o.due)+'</small></span><button class="btn" type="button" data-done="'+a.id+'|'+o.p.id+'">Hecho</button></li>';}).join('')+'</ul>':'<p class="none">Todo el plan está al día.</p>')+'</div>'+
+  '<div class="card"><h2>Historial</h2>'+(ev.length?'<ul class="tk">'+ev.map(function(e){return '<li><span><b>'+esc(EVL[e.t]||e.t)+'</b> · '+esc(e.x||'')+'<br><small style="color:var(--muted)">'+esc(e.f||'')+(e.d?' · '+esc(e.d):'')+'</small></span></li>';}).join('')+'</ul>':'<p class="none">Sin eventos todavía.</p>')+'</div></div></div>';
+ return h;}
+function draw(){var a=S.sel&&A().filter(function(x){return x.id===S.sel;})[0];if(S.sel&&!a)S.sel='';sr.innerHTML='<style>'+CSS+'</style>'+(a?detail(a):drawCard());S.msg='';}
 
 sr.addEventListener('click',function(e){var t=e.target.closest('button');if(!t)return;var D=t.dataset;
  if(D.fil){S.fil=D.fil;draw();}
+ else if(D.evo){S.sel=D.evo;draw();window.scrollTo(0,0);}
+ else if(D.back){S.sel='';draw();}
  else if(D.open){window.__hv.open(D.open);}
  else if(D.done){var p=D.done.split('|'),a=A().filter(function(x){return x.id===p[0];})[0],it=items().filter(function(x){return x.id===p[1];})[0];if(!a||!it)return;var f=iso(new Date());a.plan=a.plan||{};a.plan[it.id]=f;a.ev=a.ev||[];a.ev.push({id:uid(),t:'prev',f:f,x:it.n,d:'Plan de manejo'});window.__hv.save();S.msg='Tarea registrada en la hoja de vida de #'+a.n+': '+it.n+'.';draw();}
  else if(D.hato){var b=A().filter(function(x){return x.id===D.hato;})[0];if(b&&confirm('¿Pasar #'+b.n+' al hato adulto?')){b.grupo='ad';window.__hv.save();S.msg='#'+b.n+' pasó al hato adulto (ahora aparece en Animales).';draw();}}
@@ -107,13 +145,16 @@ sr.addEventListener('click',function(e){var t=e.target.closest('button');if(!t)r
  else if(D.padd){cfg.plan.push({id:'p'+uid(),n:'Nueva tarea',d:30,sx:'',on:1});saveCfg();draw();}
  else if(D.pdel){if(confirm('¿Quitar esta tarea del plan?')){cfg.plan.splice(+D.pdel,1);saveCfg();draw();}}
 });
+sr.addEventListener('submit',function(e){var f=e.target;if(f.id!=='cwf')return;e.preventDefault();var a=A().filter(function(x){return x.id===S.sel;})[0];if(!a)return;var d=f.elements.f.value,p=+f.elements.p.value;if(!d||!(p>0))return;if(d>iso(new Date())){alert('La fecha no puede ser futura.');return;}
+ try{var j=JSON.parse(localStorage.getItem('pesajes_ternos_v1'))||[],k=String(a.n),x=j.filter(function(r){return String(r.a)===k&&r.f===d;})[0];if(x)x.p=p;else j.push({a:k,s:a.sexo==='M'?'M':'H',f:d,p:p});localStorage.setItem('pesajes_ternos_v1',JSON.stringify(j));S.msg='Pesaje de '+p+' kg guardado (también aparece en Levante y pesos).';}catch(x2){S.msg='No se pudo guardar el pesaje.';}
+ draw();});
 sr.addEventListener('input',function(e){if(e.target.id==='q'){S.q=e.target.value;var el=e.target,pos=el.selectionStart;draw();var n=sr.getElementById('q');n.focus();n.setSelectionRange(pos,pos);}});
 sr.addEventListener('change',function(e){var t=e.target,D=t.dataset;
- if(D.c){var v=t.value;if(D.c==='yd'||D.c==='pad'||D.c==='destete')v=+v;if(D.c==='destete'&&!(v>=60))return;cfg[D.c]=v;saveCfg();draw();}
+ if(D.c){var v=t.value;if(D.c==='yd'||D.c==='pad'||D.c==='destete'||D.c==='gdpObj'||D.c==='pobj')v=+v;if(D.c==='destete'&&!(v>=60))return;if((D.c==='gdpObj'||D.c==='pobj')&&!(v>0))return;cfg[D.c]=v;saveCfg();draw();}
  else if(D.pi!=null){var p=cfg.plan[+D.pi];if(!p)return;if(D.pf==='on')p.on=t.checked?1:0;else if(D.pf==='d')p.d=Math.max(0,+t.value||0);else p[D.pf]=t.value;saveCfg();draw();}});
 
 function show(on){host.hidden=!on;nC.classList.toggle('on',on);nC.setAttribute('aria-pressed',on);
- if(on){hL.hidden=true;hT.hidden=true;hA.hidden=true;[nL,nT,nA].forEach(function(b){b.classList.remove('on');b.setAttribute('aria-pressed','false');});draw();window.scrollTo(0,0);}}
+ if(on){S.sel=S.sel;hL.hidden=true;hT.hidden=true;hA.hidden=true;[nL,nT,nA].forEach(function(b){b.classList.remove('on');b.setAttribute('aria-pressed','false');});draw();window.scrollTo(0,0);}}
 nC.addEventListener('click',function(){show(true);});
 [nL,nT,nA].forEach(function(b){b.addEventListener('click',function(){host.hidden=true;nC.classList.remove('on');nC.setAttribute('aria-pressed','false');});});
 try{new MutationObserver(function(){nC.style.display=nL.style.display==='none'?'none':'';}).observe(nL,{attributes:true,attributeFilter:['style']});}catch(e){}
