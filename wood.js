@@ -47,7 +47,7 @@ function dayY(x,d){if(!x.p)return 0;var y=0;if(!isNaN(x.s)&&d>=x.s&&d<x.dry&&d-x
 
 var CSS=[
 '.wk{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}',
-'.wb{display:flex;gap:5px;align-items:flex-end;height:150px;padding-top:16px}',
+'.wb{display:flex;gap:5px;align-items:flex-end;height:172px;padding-top:16px}',
 '.wb div{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;font-size:.68rem;color:var(--muted)}',
 '.wb i{display:block;width:100%;border-radius:4px 4px 0 0;background:#3aa66b;min-height:2px}.wb em{font-style:normal;color:var(--ink);font-size:.66rem}',
 '.ws{width:100%;height:auto;max-height:280px}.ws text{fill:var(--muted);font-size:8px}',
@@ -100,14 +100,14 @@ function herdCard(B){
  if(!L.length||!(B.ha>0))return c+'<p class="none">Registra partos y controles de leche en las vacas (o llena «litros por vaca» en Lechería) para proyectar la producción del hato con curvas de Wood. Si una vaca está en producción pero no tiene parto registrado, pon sus «días en leche» al agregar un control.</p></div>';
  var lact=0,hoy=0;L.forEach(function(x){var y=dayY(x,T);if(y>0){lact++;hoy+=y;}});
  var falt=prod>lact?prod-lact:0,extra=(comp&&falt>0&&lv>0)?falt*lv:0;
- var d0=new Date(),months=[],k,tot=0;
- for(k=0;k<12;k++){var st=Date.UTC(d0.getFullYear(),d0.getMonth()+k,1)/864e5,en=Date.UTC(d0.getFullYear(),d0.getMonth()+k+1,1)/864e5,l=0,d,from=Math.max(st,T);
-  for(d=from;d<en;d++){L.forEach(function(x){l+=dayY(x,d);});l+=extra;}
-  months.push({n:MN[new Date(st*864e5).getUTCMonth()]+(k===0?'*':''),v:l});tot+=l;}
+ var d0=new Date(),months=[],k,tot=0,tdays=0;
+ for(k=0;k<12;k++){var st=Date.UTC(d0.getFullYear(),d0.getMonth()+k,1)/864e5,en=Date.UTC(d0.getFullYear(),d0.getMonth()+k+1,1)/864e5,l=0,d,from=Math.max(st,T),nd=0;
+  for(d=from;d<en;d++){L.forEach(function(x){l+=dayY(x,d);});l+=extra;nd++;}
+  months.push({n:MN[new Date(st*864e5).getUTCMonth()]+(k===0?'*':''),v:l,a:nd?l/nd:0});tot+=l;tdays+=nd;}
  var mx=Math.max.apply(null,months.map(function(m){return m.v;}).concat([1])),tl=hoy+extra,tv=lact+(extra?falt:0);
  c+='<p class="sub">Suma las curvas de cada vaca con su parto, preñez y secado. Cuenta solo vacas activas con parto o preñez registrados.</p>';
- c+='<div class="wk"><div class="k"><b>'+lact+'</b><span>Vacas en lactancia hoy</span></div><div class="k"><b>'+nf0.format(tl)+'</b><span>L/día proyectados hoy</span></div><div class="k"><b>'+(tv?nf1.format(tl/tv):'—')+'</b><span>L/vaca/día</span></div><div class="k"><b>'+nf0.format(tot)+'</b><span>L en 12 meses</span></div></div>';
- c+='<div class="wb">'+months.map(function(m){return '<div title="'+nf0.format(m.v)+' L"><em>'+(m.v>=1000?nf1.format(m.v/1000)+'k':nf0.format(m.v))+'</em><i style="height:'+(m.v/mx*110)+'px"></i>'+m.n+'</div>';}).join('')+'</div><p class="sub" style="margin:2px 0 0">* mes actual: solo desde hoy.</p>';
+ c+='<div class="wk"><div class="k"><b>'+lact+'</b><span>Vacas en lactancia hoy</span></div><div class="k"><b>'+nf0.format(tl)+'</b><span>L/día proyectados hoy</span></div><div class="k"><b>'+(tv?nf1.format(tl/tv):'—')+'</b><span>L/vaca/día</span></div><div class="k"><b>'+nf0.format(tdays?tot/tdays:0)+'</b><span>L/día promedio (12 meses)</span></div><div class="k"><b>'+nf0.format(tot)+'</b><span>L en 12 meses</span></div></div>';
+ c+='<div class="wb">'+months.map(function(m){return '<div title="'+nf0.format(m.v)+' L en el mes · '+nf0.format(m.a)+' L/día"><em>'+(m.v>=1000?nf1.format(m.v/1000)+'k':nf0.format(m.v))+'</em><i style="height:'+(m.v/mx*110)+'px"></i>'+m.n+'<small style="color:var(--ink);font-weight:600">'+nf0.format(m.a)+'</small></div>';}).join('')+'</div><p class="sub" style="margin:2px 0 0">Barra: litros del mes. Número bajo el mes: producción diaria promedio (L/día). * mes actual: solo desde hoy.</p>';
  if(falt>0&&lv>0)c+='<label class="wc"><input type="checkbox" id="wcomp"'+(comp?' checked':'')+'> Completar con las '+falt+' vacas de la calculadora que aún no tienen parto o control registrado (a '+nf1.format(lv)+' L/vaca/día)</label>';
  else if(falt>0)c+='<p class="wn">La calculadora tiene '+nf0.format(prod)+' vacas en producción y aquí hay '+lact+' en lactancia: registra el parto o un control con «días en leche» de las que faltan.</p>';
  var cmp='';if(lv>0&&prod>0&&lact){var dv=(hoy/lact)/lv-1;cmp='Calculadora de Lechería: '+nf1.format(lv)+' L/vaca/día con '+nf0.format(prod)+' vacas ('+nf0.format(prod*lv)+' L/día). Las '+lact+' vacas registradas rinden '+nf1.format(hoy/lact)+' L/vaca/día según las curvas ('+(dv>=0?'+':'')+nf1.format(dv*100)+'%).';}
