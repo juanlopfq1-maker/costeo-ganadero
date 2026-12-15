@@ -143,7 +143,7 @@ function drawGate(m,ok){var em=ls.getItem('sync_email')||'',h='',up=step==='up';
  }else if(step==='forgot'){
   h='<h2>Recuperar clave</h2><p class="gs">Escribe tu correo y te enviamos un enlace para crear una clave nueva.</p><form id="gF" novalidate><label for="gE">Correo</label><input id="gE" type="email" autocomplete="email" inputmode="email"><p id="gM" class="gm" role="alert"></p><button class="pri" id="gGo" type="submit">Enviar enlace</button></form><button type="button" class="lnk" id="gBack">Volver</button>';
  }else if(step==='check'){
-  h='<h2>Revisa tu correo</h2><p class="gs">Te enviamos un enlace de confirmación a <b id="gWho"></b>. Ábrelo, y luego vuelve aquí y toca Entrar. Si no llega, mira en spam.</p><p id="gM" class="gm" role="alert"></p><button class="pri" id="gBack" type="button">Ya confirmé, entrar</button>';
+  h='<h2>Revisa tu correo</h2><p class="gs">Te enviamos un enlace de confirmación a <b id="gWho"></b>. Ábrelo, y luego vuelve aquí y toca Entrar. Si al abrirlo ves “la página no existe”, no te preocupes: tu correo igual queda confirmado; solo vuelve aquí e inicia sesión. Si no llega, mira en spam.</p><p id="gM" class="gm" role="alert"></p><button class="pri" id="gBack" type="button">Ya confirmé, entrar</button>';
  }else if(step==='newpass'){
   h='<h2>Clave nueva</h2><p class="gs">Escribe la clave nueva para tu cuenta.</p><form id="gF" novalidate><label for="gP">Clave nueva (mínimo 6)</label><input id="gP" type="password" autocomplete="new-password"><p id="gM" class="gm" role="alert"></p><button class="pri" id="gGo" type="submit">Guardar clave</button></form>';
  }else if(step==='finca'){
