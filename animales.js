@@ -75,7 +75,7 @@ var TIPOS={insem:{n:'Inseminación',c:PAL[2],x:'Toro / pajilla',d:'Notas (técni
  seca:{n:'Secado',c:PAL[6],x:'',d:'Notas'},
  nota:{n:'Nota',c:PAL[6],x:'',d:'Nota'}};
 var PROBS=['Mastitis','Retención de placenta','Metritis','Quiste ovárico','Cojera','Fiebre de leche','Cetosis','Diarrea','Neumonía','Garrapatas','Otro'];
-var ESTADOS=[['activo','Activo'],['descarte','Descarte'],['vendido','Vendido'],['muerto','Muerto']];
+var ESTADOS=[['activo','Activo'],['descarte','Descarte'],['vendido','Vendido'],['muerto','Muerto'],['trasladado','Trasladado']];
 
 var A=[],S={sel:null,q:'',fil:'activo',tipo:'insem',bk:false,mode:'ad',xp:{}};
 function load(){try{var j=JSON.parse(localStorage.getItem(KEY));A=Array.isArray(j)?j.filter(function(a){return a&&typeof a==='object';}).map(function(a){a.ev=Array.isArray(a.ev)?a.ev:[];return a;}):[];}catch(e){A=[];}}
