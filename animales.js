@@ -250,7 +250,7 @@ sr.addEventListener('click',function(e){
  else if(t.dataset.back){S.sel=null;draw();}
  else if(t.dataset.new){var n=prompt('Número o arete del animal nuevo:');if(n==null)return;n=n.trim();if(!n)return;if(A.some(function(a){return String(a.n)===n;})){alert('Ya existe el animal #'+n);return;}var a={id:uid(),n:n,sexo:'H',estado:'activo',origen:'finca',ev:[]};if(S.mode==='cl')a.grupo='cl';A.push(a);save();S.sel=a.id;S.fil='activo';draw();}
  else if(t.dataset.imp){pendientes().forEach(function(p){A.push({id:uid(),n:p.n,sexo:p.s==='M'?'M':'H',estado:'activo',origen:'finca',ev:[]});});save();draw();}
- else if(t.dataset.del){var a=find(S.sel);if(a&&confirm('¿Eliminar el animal #'+a.n+' y toda su hoja de vida? No se puede deshacer.')){A=A.filter(function(x){return x.id!==a.id;});S.sel=null;save();draw();}}
+ else if(t.dataset.del){var a=find(S.sel);if(a&&confirm('¿Eliminar el animal #'+a.n+' y toda su hoja de vida? Quedará en la Papelera por si te equivocas.')){A=A.filter(function(x){return x.id!==a.id;});S.sel=null;save();draw();}}
  else if(t.dataset.rm){var a2=find(S.sel);if(a2&&confirm('¿Eliminar este evento?')){a2.ev=a2.ev.filter(function(x){return x.id!==t.dataset.rm;});save();draw();}}
 });
 sr.addEventListener('input',function(e){if(e.target.id==='ex'&&e.target.dataset.auto)e.target.dataset.auto='0';if(e.target.id==='q'){S.q=e.target.value;redrawSide();}});
