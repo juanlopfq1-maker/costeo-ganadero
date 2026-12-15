@@ -3,7 +3,7 @@
 var nav=document.querySelector('.nav'),nL=document.getElementById('nL'),nT=document.getElementById('nT'),nA=document.getElementById('nA'),nC=document.getElementById('nC');
 if(!nav||!nL||!nT)return;
 nav.setAttribute('aria-label','Secciones');
-nL.textContent='Costeo lechería';
+nL.textContent='Costeo lechería';nT.textContent='Costeo carne';
 function grp(t,btns){var g=document.createElement('div');g.className='mg';var h=document.createElement('div');h.className='mh';h.textContent=t;g.appendChild(h);btns.forEach(function(b){if(b)g.appendChild(b);});return g;}
 var gl=grp('Ganadería de leche',[nL,nA,nC]),gc=grp('Ganadería de carne',[nT]);
 nav.appendChild(gl);nav.appendChild(gc);
