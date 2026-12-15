@@ -56,11 +56,12 @@ var CSS='.detail,.side,.card,.two>div{min-width:0}.tk{list-style:none;margin:0;p
 '.cf{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:10px 0}.pl{display:grid;grid-template-columns:2fr 80px 110px auto auto;gap:6px;align-items:center;margin:6px 0}.tw{overflow-x:auto}.cgt{width:100%;border-collapse:collapse;font-size:.86rem;min-width:520px}.cgt th,.cgt td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line);white-space:nowrap}.cgt th{color:var(--muted);font-weight:600;font-size:.76rem}'+
 '.jr{display:flex;gap:8px;align-items:center;padding:6px 4px;border-bottom:1px solid var(--line);font-size:.88rem;cursor:pointer}.jr input{width:auto;min-height:0;flex:none}.fl{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.bd.g{background:var(--ok)}.bd.b{background:var(--info)}.bd.r{background:var(--bad)}.bd.w{background:var(--warn)}';
 var prev=window.__hw;
-window.__hw=function(sr,AA,S){if(S.mode!=='cl'&&prev)prev(sr,AA,S);if(!sr.getElementById('cst')){var st=document.createElement('style');st.id='cst';st.textContent=CSS;sr.appendChild(st);}};
+window.__hw=function(sr,AA,S){J.mode=S.mode==='cl'?'cl':'ad';if(S.mode!=='cl'&&prev)prev(sr,AA,S);if(!sr.getElementById('cst')){var st=document.createElement('style');st.id='cst';st.textContent=CSS;sr.appendChild(st);}
+ if(J.mode==='ad'){var side=sr.getElementById('side');if(side&&!side.querySelector('#jf,.jb')){var w=document.createElement('div');w.innerHTML=J.open?jCard():'<div class="jb row" style="margin-bottom:8px"><button class="btn pri sm" type="button" data-jo="1">Jornada de manejo (vacunas, desparasitación…)</button></div>';side.insertBefore(w.firstChild,side.firstChild);}}};
 
 // ---- panel lateral (lista de la izquierda) ----
 function tlist(arr,link){return arr.length?'<ul class="tk">'+arr.map(function(o){var c=o.t.dif<0?'v':'p';return '<li class="'+c+'"><span>'+(link?'<button type="button" class="btn sm" data-go="'+o.a.id+'">#'+esc(o.a.n)+'</button> ':'')+esc(o.t.p.n)+'<br><small style="color:var(--muted)">'+(o.t.dif<0?'vencida hace '+(-o.t.dif)+' d':o.t.dif===0?'es hoy':'en '+o.t.dif+' d')+' · '+fmtN(o.t.due)+'</small></span><button class="btn sm" type="button" data-done="'+o.a.id+'|'+o.t.p.id+'">Hecho</button></li>';}).join('')+'</ul>':'';}
-var J={open:false,fil:'todos',off:{},t:'prev',x:'',f:'',k:''};
+var J={mode:'cl',open:false,fil:'todos',off:{},t:'prev',x:'',f:'',k:''};
 function fld(id,lab,key,val,min,max,step,ph){return '<div><label for="'+id+'">'+lab+'</label><input id="'+id+'" data-c="'+key+'" type="number" min="'+min+'" max="'+max+'" step="'+step+'" value="'+val+'"'+(ph?' placeholder="'+ph+'"':'')+'></div>';}
 function varsCard(){return '<div class="card"><h2>Variables generales de cría</h2><p class="sub">Valen para todos los animales de cría y levante. Son valores típicos; ajústalos a tu finca.</p><div class="cf">'+
  fld('cdm','Destete a los (meses)','dm',nf(cfg.destete/30.4).replace(',','.'),1,14,0.5)+
@@ -69,16 +70,18 @@ function varsCard(){return '<div class="card"><h2>Variables generales de cría</
  fld('cgo','Ganancia diaria objetivo (g/día)','gdpObj',cfg.gdpObj,100,1500,10)+
  fld('cci','Ciclo de celo (días)','ciclo',cfg.ciclo,15,30,1)+
  fld('cge','Gestación (días)','gest',cfg.gest,250,320,1)+'</div></div>';}
-function jElig(){return A().filter(enCL).filter(function(a){var e=etapa(a)[0];return J.fil==='todos'||(J.fil==='cria'&&e==='Cría')||(J.fil==='lev'&&e==='Levante')||(J.fil==='H'&&a.sexo!=='M')||(J.fil==='M'&&a.sexo==='M');}).sort(function(x,y){return String(x.n)<String(y.n)?-1:1;});}
+function enAD(a){return a.grupo!=='cl'&&(a.estado||'activo')==='activo';}
+function gest(a){var r=window.__hv.repro(a);return !!r&&r.st==='gest';}
+function jElig(){var ad=J.mode==='ad';return A().filter(ad?enAD:enCL).filter(function(a){if(ad)return J.fil==='todos'||(J.fil==='H'&&a.sexo!=='M')||(J.fil==='M'&&a.sexo==='M')||(J.fil==='gest'&&gest(a))||(J.fil==='nog'&&a.sexo!=='M'&&!gest(a));var e=etapa(a)[0];return J.fil==='todos'||(J.fil==='cria'&&e==='Cría')||(J.fil==='lev'&&e==='Levante')||(J.fil==='H'&&a.sexo!=='M')||(J.fil==='M'&&a.sexo==='M');}).sort(function(x,y){return String(x.n)<String(y.n)?-1:1;});}
 function jCard(){var L=jElig(),n=L.filter(function(a){return !J.off[a.id];}).length,T=iso(new Date()),nm=items().map(function(p){return p.n;}).concat(['Aftosa','Brucelosis','Clostridiales (triple)','Rabia','Desparasitante','Vitaminas ADE']),
- ch=[['todos','Todos'],['cria','Cría'],['lev','Levante'],['H','Hembras'],['M','Machos']];
+ ch=J.mode==='ad'?[['todos','Todos'],['H','Hembras'],['gest','Gestantes'],['nog','No gestantes'],['M','Machos']]:[['todos','Todos'],['cria','Cría'],['lev','Levante'],['H','Hembras'],['M','Machos']];
  return '<div class="card"><h2>Jornada de manejo</h2><p class="sub">Registra la misma labor en varios animales a la vez. Queda en la hoja de vida de cada uno.</p><form id="jf"><div class="f">'+
  '<div><label for="jt">Tipo</label><select id="jt" name="t"><option value="prev"'+(J.t==='prev'?' selected':'')+'>Vacuna / desparasitación</option><option value="salud"'+(J.t==='salud'?' selected':'')+'>Tratamiento</option></select></div>'+
  '<div><label for="jp">Producto o labor</label><input id="jp" name="x" list="jpl" autocomplete="off" required value="'+esc(J.x)+'"><datalist id="jpl">'+nm.map(function(s){return '<option value="'+esc(s)+'">';}).join('')+'</datalist></div>'+
  '<div><label for="jd">Fecha</label><input id="jd" name="f" type="date" required max="'+T+'" value="'+esc(J.f||T)+'"></div>'+
- '<div><label for="jk">Cumple la tarea del plan</label><select id="jk" name="k"><option value="">Ninguna</option>'+items().map(function(p){return '<option value="'+p.id+'"'+(J.k===p.id?' selected':'')+'>'+esc(p.n)+'</option>';}).join('')+'</select></div></div>'+
+ ''+(J.mode==='ad'?'':'<div><label for="jk">Cumple la tarea del plan</label><select id="jk" name="k"><option value="">Ninguna</option>'+items().map(function(p){return '<option value="'+p.id+'"'+(J.k===p.id?' selected':'')+'>'+esc(p.n)+'</option>';}).join('')+'</select></div>')+'</div>'+
  '<h3 id="jh">Animales ('+n+' de '+L.length+')</h3><div class="fl">'+ch.map(function(x){return '<button type="button" class="btn sm'+(J.fil===x[0]?' pri':'')+'" data-jf="'+x[0]+'">'+x[1]+'</button>';}).join('')+'<button type="button" class="btn sm" data-jall="1">Marcar todos</button><button type="button" class="btn sm" data-jnone="1">Ninguno</button></div>'+
- '<div style="max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:8px">'+(L.length?L.map(function(a){return '<label class="jr"><input type="checkbox" data-jid="'+a.id+'"'+(J.off[a.id]?'':' checked')+'><b>#'+esc(a.n)+'</b><span style="color:var(--muted)">'+(a.sexo==='M'?'Macho':'Hembra')+' · '+etapa(a)[0]+' · '+edadTxt(a)+'</span></label>';}).join(''):'<p class="none" style="padding:8px">No hay animales con ese filtro.</p>')+'</div>'+
+ '<div style="max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:8px">'+(L.length?L.map(function(a){return '<label class="jr"><input type="checkbox" data-jid="'+a.id+'"'+(J.off[a.id]?'':' checked')+'><b>#'+esc(a.n)+'</b><span style="color:var(--muted)">'+(a.sexo==='M'?'Macho':'Hembra')+(J.mode==='ad'?(a.nombre?' · '+esc(a.nombre):'')+(gest(a)?' · Gestante':''):' · '+etapa(a)[0]+' · '+edadTxt(a))+'</span></label>';}).join(''):'<p class="none" style="padding:8px">No hay animales con ese filtro.</p>')+'</div>'+
  '<div class="row" style="margin-top:10px"><button class="btn pri" id="jgo" type="submit">Registrar en '+n+' animales</button><button type="button" class="btn" data-jx="1">Cancelar</button></div></form></div>';}
 window.__cp=function(){
  var L=A().filter(enCL),cria=0,lev=0,tv=0,tp=0,tasks=[];
@@ -176,7 +179,7 @@ sr.addEventListener('change',function(e){var t=e.target,D=t.dataset;
   saveCfg();window.__hv.draw();}
  else if(D.pi!=null){var p=cfg.plan[+D.pi];if(!p)return;if(D.pf==='on')p.on=t.checked?1:0;else if(D.pf==='d')p.d=Math.max(0,+t.value||0);else p[D.pf]=t.value;saveCfg();window.__hv.draw();}});
 sr.addEventListener('submit',function(e){var f=e.target;var fid=f.getAttribute('id');
- if(fid==='jf'){e.preventDefault();var pr=f.elements.x.value.trim(),dt=f.elements.f.value,tp=f.elements.t.value==='salud'?'salud':'prev',kid=f.elements.k.value;if(!pr||!dt)return;if(dt>iso(new Date())){alert('La fecha no puede ser futura.');return;}
+ if(fid==='jf'){e.preventDefault();var pr=f.elements.x.value.trim(),dt=f.elements.f.value,tp=f.elements.t.value==='salud'?'salud':'prev',kid=f.elements.k?f.elements.k.value:'';if(!pr||!dt)return;if(dt>iso(new Date())){alert('La fecha no puede ser futura.');return;}
   var sel=jElig().filter(function(a){return !J.off[a.id];});if(!sel.length){alert('Marca al menos un animal.');return;}
   var ok=0,dup=0,it=kid?items().filter(function(x){return x.id===kid;})[0]:null;
   sel.forEach(function(a){a.ev=a.ev||[];if(a.ev.some(function(v){return v.t===tp&&v.f===dt&&v.x===pr;})){dup++;return;}a.ev.push({id:uid(),t:tp,f:dt,x:pr,d:'Jornada de manejo'});if(it&&(!it.sx||it.sx===(a.sexo==='M'?'M':'H'))){a.plan=a.plan||{};a.plan[it.id]=dt;}ok++;});
