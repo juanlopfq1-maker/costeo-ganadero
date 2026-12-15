@@ -20,12 +20,15 @@ window.__fz={
  setMod:function(k,v,id){var x=L.filter(function(f){return f.id===(id||act);})[0]||L[0];x.m=Object.assign({l:1,c:1,t:1},x.m||{});x.m[k]=v?1:0;save();},
  all:function(){return base.concat(base.map(function(k){return 'ts_'+k;}),['sync_fid','sync_rol','sync_last']);},
  snap:function(id){var o={};this.all().forEach(function(k){var v=g.call(ls,nm(k,id));if(v!=null)o[k]=v;});return o;},
- del:function(id){if(id===DEF)return false;var self=this;self.all().forEach(function(k){r.call(ls,nm(k,id));});L=L.filter(function(f){return f.id!==id;});save();if(id===act){s.call(ls,'finca_activa',DEF);try{sessionStorage.setItem('lp_skip','1');}catch(e){}location.reload();}return true;},
- back:function(f,o){if(!L.some(function(x){return x.id===f.id;}))L.push(f);save();Object.keys(o).forEach(function(k){s.call(ls,nm(k,f.id),o[k]);});},
+ hidden:function(){try{return JSON.parse(g.call(ls,'fincas_ocultas_v1'))||[];}catch(e){return [];}},
+ hide:function(c,on){if(!c)return;var h=this.hidden().filter(function(x){return x!==c;});if(on)h.push(c);s.call(ls,'fincas_ocultas_v1',JSON.stringify(h));},
+ adopt:function(n,c,ro){var id='f'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);L.push({id:id,n:n});save();s.call(ls,nm('sync_fid',id),c);s.call(ls,nm('sync_rol',id),ro||'dueno');return id;},
+ del:function(id){if(id===DEF)return false;var self=this;self.hide(g.call(ls,nm('sync_fid',id)),1);self.all().forEach(function(k){r.call(ls,nm(k,id));});L=L.filter(function(f){return f.id!==id;});save();if(id===act){s.call(ls,'finca_activa',DEF);try{sessionStorage.setItem('lp_skip','1');}catch(e){}location.reload();}return true;},
+ back:function(f,o){this.hide(o&&o.sync_fid,0);if(!L.some(function(x){return x.id===f.id;}))L.push(f);save();Object.keys(o).forEach(function(k){s.call(ls,nm(k,f.id),o[k]);});},
  peek:function(id,k){return g.call(ls,nm(k,id));},
  poke:function(id,k,v){s.call(ls,nm(k,id),v);},
  go:function(id){if(id===act)return;s.call(ls,'finca_activa',id);try{sessionStorage.setItem('lp_skip','1');}catch(e){}location.reload();},
  linked:function(){var o=[];L.forEach(function(f){var v=g.call(ls,nm('sync_fid',f.id));if(v)o.push(v);});return o;},
- wipeAll:function(){L.forEach(function(f){base.concat(base.map(function(k){return 'ts_'+k;}),['sync_fid','sync_rol','sync_last']).forEach(function(k){r.call(ls,nm(k,f.id));});});r.call(ls,'fincas_v1');r.call(ls,'finca_activa');}
+ wipeAll:function(){L.forEach(function(f){base.concat(base.map(function(k){return 'ts_'+k;}),['sync_fid','sync_rol','sync_last']).forEach(function(k){r.call(ls,nm(k,f.id));});});r.call(ls,'fincas_v1');r.call(ls,'finca_activa');r.call(ls,'fincas_ocultas_v1');}
 };
 })();
