@@ -593,7 +593,7 @@ window.__dl=async function(){
 (function(document){
   var KEY = 'costeo_lecheria_v1';
   var DEFAULTS = {
-    vacas:14, prod:11, ha:4.2, lVaca:17.86, dias:30.4,
+    vacas:14, prod:11, ha:4.2, lVaca:17.86, litTot:196.46, dias:30.4,
     precio:2132, desc:0,
     kgConc:4.46, precioKg:2450,
     operarios:1, salario:1820941, carga:46.7, extras:230000,
@@ -609,7 +609,7 @@ window.__dl=async function(){
     {t:'Hato y producción', f:[
       ['vacas','Vacas en el hato (total)','vacas','1','Incluye las secas'],
       ['prod','Vacas en producción (en ordeño)','vacas','1'],
-      ['lVaca','Litros por vaca en producción, por día','L/día','0.1'],
+      ['litTot','Producción total de la finca, por día','L/día','0.1','Dividida entre las vacas en producción da el promedio por vaca'],
       ['dias','Días a costear','días','0.1','Mes promedio: 30,4']
     ]},
     {t:'Venta', f:[
@@ -700,6 +700,8 @@ window.__dl=async function(){
       var s = JSON.parse(localStorage.getItem(KEY));
       if(s && typeof s==='object'){
         var o = Object.assign(fresh(), s);
+        if(s.litTot==null) o.litTot = Math.round((parseFloat(s.lVaca)||0)*(parseFloat(s.prod)||0)*100)/100;
+        o.lVaca = o.prod>0 ? o.litTot/o.prod : 0;
         o.deudas = Array.isArray(s.deudas) ? s.deudas.filter(function(d){ return d && typeof d==='object'; }).map(cleanDebt) : [];
         return o;
       }
@@ -960,6 +962,7 @@ window.__dl=async function(){
     }
   }
 
+  function avgVaca(){ var o = document.getElementById('avgVaca'); if(o) o.textContent = S.prod>0 ? (Math.round(S.litTot/S.prod*100)/100).toLocaleString('es-CO') : '—'; }
   function buildInputs(){
     var host = document.getElementById('inputs');
     host.innerHTML = '';
@@ -973,13 +976,16 @@ window.__dl=async function(){
           '<div class="fld"><input id="'+id+'" type="number" inputmode="decimal" step="'+f[3]+'" min="0" value="'+S[f[0]]+'">'+
           '<span class="u">'+f[2]+'</span></div>';
         sec.appendChild(row);
+        if(f[0]==='litTot'){ var ar = document.createElement('div'); ar.className='row'; ar.innerHTML = '<label for="avgVaca">Promedio por vaca en producción<small>Se calcula solo</small></label><div class="fld"><output id="avgVaca" style="flex:1;text-align:right;display:block;font-weight:700;padding:11px 12px"></output><span class="u">L/vaca/día</span></div>'; sec.appendChild(ar); avgVaca(); }
         row.querySelector('input').addEventListener('input', function(e){
           var n = parseFloat(e.target.value);
           S[f[0]] = (isFinite(n) && n>=0) ? n : 0;
+          if(f[0]==='prod'||f[0]==='litTot'){ S.lVaca = S.prod>0 ? S.litTot/S.prod : 0; avgVaca(); }
           save(); render();
         });
       });
       host.appendChild(sec);
+      avgVaca();
     });
   }
 
