@@ -206,6 +206,7 @@ addEventListener('DOMContentLoaded',function(){
  if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});});
 })();
 </script>
+<script src="ui.js"></script>
 </head>
 <body>
 <div id="hL"></div>
@@ -826,6 +827,7 @@ window.__dl=async function(){
       L('Litros por vaca del hato', S.vacas>0 ? nf1.format(r.litDia/S.vacas)+' L/día' : '—') +
       L('Vacas secas', nf0.format(Math.max(0,S.vacas-S.prod))+(S.vacas>0 ? ' ('+nf0.format(S.prod/S.vacas*100)+'% en ordeño)' : '')) +
       L('Costo por litro, neto de otros ingresos', lt>0 ? money((r.total-r.otros)/lt)+'/L' : '—');
+    window.__hk&&window.__hk.L&&window.__hk.L(document,r,S,calc,{entra:entra,sale:sale,descarte:descarte,cuotas:cuotas});
     renderDebts();
   }
 
@@ -1011,12 +1013,12 @@ window.__dl=async function(){
     TV.forEach(function(t){o[t]={n:0,t:0,kg:0};});
     VR.forEach(function(r){if(r.f&&Date.parse(r.f)>=lim&&o[r.c]){var x=o[r.c];x.n++;x.t+=r.l*r.p;x.kg+=r.l;}});
     return o;}
-  function vRender(){
+  function vRender(){ window.__hk&&window.__hk.V(document,VR);
     var o=vStats(),h='',tot=0,n=0;
     TV.forEach(function(t){var x=o[t];tot+=x.t;n+=x.n;if(x.n)h+=L(TN[t],x.n+' · '+nf0.format(Math.round(x.kg/x.n))+' kg c/u · '+money(x.kg>0?x.t/x.kg:0)+'/kg · '+money(x.t));});
     document.getElementById('vRes').innerHTML=n?h+L('Total vendido',money(tot)):L('Sin ventas en los últimos 12 meses','—');
     document.getElementById('vE').textContent=VR.length?'':'Aún no hay ventas. Toca Agregar venta.';}
-  function aRender(){
+  function aRender(){ window.__hk&&window.__hk.A(document,AN,aDep);
     var n=AN.length,c=0,lib=0,m=0;AN.forEach(function(r){var d=aDep(r);c+=r.v;lib+=d.lib;m+=d.m;});
     document.getElementById('aRes').innerHTML=n?L('Animales registrados',n)+L('Valor de compra total',money(c))+L('Valor en libros hoy',money(lib))+L('Depreciación mensual',money(m)):L('Sin animales registrados','—');
     document.getElementById('aE').textContent=n?'':'Aún no hay animales. Mientras tanto la calculadora usa los datos de la sección Depreciación de animales.';}
@@ -1191,7 +1193,7 @@ document.getElementById('sens').innerHTML=
  SL('+1 punto de mortalidad',delta(function(v){v.mort+=1;}))+
  SL('Concentrado +10%',delta(function(v){v.pC1*=1.1;v.pC2*=1.1;}))+
  SL('Ternero al nacer +$100.000',delta(function(v){v.vn+=100000;}));
-renderDebts();}
+window.__hk&&window.__hk.T(document,r,S,calc);renderDebts();}
 
 function buildInputs(){
 var host=document.getElementById('inputs');host.innerHTML='';
@@ -1261,7 +1263,7 @@ function derive(){
    if(dias>0){var key=b.p<S.pd?'cria':(c.s==='H'?'lh':'lm');st[key][0]+=dk;st[key][1]+=dias;cnt[key]++;}}});
  return{out:out,st:st,cnt:cnt};}
 function pRender(){
- var d=derive();
+ var d=derive(); window.__hk&&window.__hk.P(document,PR,d);
  document.querySelectorAll('#pT tbody tr').forEach(function(tr,i){var o=d.out[i],c=tr.querySelectorAll('.c');
   c[0].textContent=o?nf1.format(o.dk):'—';c[1].textContent=o?o.dias:'—';c[2].textContent=(o&&isFinite(o.g))?nf0.format(Math.round(o.g)):'—';
   c[0].classList.toggle('neg',!!o&&o.dk<0);c[2].classList.toggle('neg',!!o&&o.g<0);});
