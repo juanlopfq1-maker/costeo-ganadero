@@ -58,6 +58,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Archivo",system
 #syncToast{position:fixed;left:50%;transform:translateX(-50%);bottom:84px;z-index:120;background:var(--ink);color:var(--bg);padding:9px 14px;border-radius:10px;font-size:.88rem;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90vw;text-align:center}
 #syncToast.show{opacity:1}
 </style>
+<script src="fincas.js?v=1"></script>
 <script>
 // Cuenta y sincronización: localStorage <-> Supabase. Lo local manda (funciona sin internet); gana el cambio más reciente.
 (function(){
@@ -86,7 +87,7 @@ function signed(){return !!sess||(hasToken()&&!navigator.onLine&&!!ls.getItem('s
 function ui(){if(!chip)return;var s=signed(),on=navigator.onLine,l=!s?'Iniciar sesión':!on?'Sin conexión':npend()?'Pendiente':'Sincronizado',c=!s||!on?'':npend()?'warn':'ok';
  chip.innerHTML='<i class="dot '+c+'"></i>'+l;chip.setAttribute('aria-label','Cuenta: '+l);}
 Storage.prototype.setItem=function(k,v){rawSet.call(this,k,v);if(this===ls&&K.indexOf(k)>=0){rawSet.call(ls,'ts_'+k,new Date().toISOString());dirty[k]=1;clearTimeout(timer);timer=setTimeout(push,1500);ui();}};
-function wipe(){K.forEach(function(k){ls.removeItem(k);ls.removeItem('ts_'+k);});['sync_fid','sync_rol','sync_last'].forEach(function(k){ls.removeItem(k);});dirty={};}
+function wipe(){if(window.__fz)window.__fz.wipeAll();K.forEach(function(k){ls.removeItem(k);ls.removeItem('ts_'+k);});['sync_fid','sync_rol','sync_last'].forEach(function(k){ls.removeItem(k);});dirty={};}
 async function push(){if(!fid||!navigator.onLine||!sb)return;var fail=false;
  for(var k of Object.keys(dirty)){if(keys().indexOf(k)<0){delete dirty[k];continue;}
   var v;try{v=JSON.parse(ls.getItem(k));}catch(e){delete dirty[k];continue;}
@@ -128,7 +129,7 @@ function bindGate(){
  on('gForgot',function(){keepEm();showGate('forgot');});on('gBack',function(){showGate('in');});
  on('gSee',function(){var p=$('#gP',gate),v=p.type==='password';p.type=v?'text':'password';$('#gSee',gate).textContent=v?'Ocultar':'Ver';});
  on('gGuest',function(){rawSet.call(ls,'sync_guest','1');hideGate();ui();toast('Modo sin cuenta: tus datos quedan solo en este dispositivo.');});
- on('gMk',async function(){var b=$('#gMk',gate);b.disabled=true;var c=await sb.rpc('crear_finca',{nombre:'Finca Triángulo'});if(c.error){b.disabled=false;msgSet(err(c.error));return;}await connect();});
+ on('gMk',async function(){var b=$('#gMk',gate);b.disabled=true;var c=await sb.rpc('crear_finca',{nombre:window.__fz?window.__fz.name():'Finca Triángulo'});if(c.error){b.disabled=false;msgSet(err(c.error));return;}await connect();});
  on('gRe',function(){connect();});
  on('gOut',async function(){await sb.auth.signOut();sess=null;showGate('in');});
  var f=$('#gF',gate);if(f)f.onsubmit=submitGate;}
@@ -167,9 +168,14 @@ async function connect1(){
  rawSet.call(ls,'sync_uid',sess.user.id);rawSet.call(ls,'sync_email',sess.user.email||'');
  fid=ls.getItem('sync_fid');rol=ls.getItem('sync_rol');
  if(!navigator.onLine){hideGate();applyRole();return;}
- var m=await sb.from('miembros').select('finca_id,rol').limit(1);
+ var m=await sb.from('miembros').select('finca_id,rol').limit(50);
  if(m.error){if(fid){hideGate();applyRole();toast('No se pudo sincronizar. Se reintentará.');}else showGate('in',err(m.error));return;}
- if(m.data.length){fid=m.data[0].finca_id;rol=m.data[0].rol;}else{fid=rol=null;ls.removeItem('sync_fid');ls.removeItem('sync_rol');showGate('finca');return;}
+ var lk=ls.getItem('sync_fid'),pk=lk&&m.data.filter(function(x){return x.finca_id===lk;})[0];
+ if(!pk&&window.__fz){var oth=window.__fz.linked();
+  if(window.__fz.isDef())pk=m.data.filter(function(x){return oth.indexOf(x.finca_id)<0;})[0];
+  else{var cr=await sb.rpc('crear_finca',{nombre:window.__fz.name()});if(cr.error){toast(err(cr.error));return;}pk={finca_id:cr.data,rol:'dueno'};}}
+ else if(!pk)pk=m.data[0];
+ if(pk){fid=pk.finca_id;rol=pk.rol;}else{fid=rol=null;ls.removeItem('sync_fid');ls.removeItem('sync_rol');showGate('finca');return;}
  rawSet.call(ls,'sync_fid',fid);rawSet.call(ls,'sync_rol',rol);hideGate();applyRole();
  var r=await sb.from('datos').select('clave,valor,updated_at').eq('finca_id',fid),changed=false,seen={};
  if(r.error){toast('No se pudo sincronizar. Se reintentará.');return;}
@@ -1313,9 +1319,9 @@ pBuild();
 buildInputs();buildDebts();render();onScroll();
 })(window.__dT);
 </script>
-<script src="animales.js?v=7"></script>
+<script src="animales.js?v=8"></script>
 <script src="wood.js?v=4"></script>
-<script src="crias.js?v=5"></script>
-<script src="menu.js?v=7"></script>
+<script src="crias.js?v=8"></script>
+<script src="menu.js?v=8"></script>
 </body>
 </html>
