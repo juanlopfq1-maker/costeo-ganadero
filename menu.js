@@ -8,6 +8,7 @@ function grp(t,btns){var g=document.createElement('div');g.className='mg';var h=
 var gl=grp('Ganadería de leche',[nL,nA,nC]),gc=grp('Ganadería de carne',[nT]);
 nav.appendChild(gl);nav.appendChild(gc);
 var css='.mg{display:contents}.mh{display:none}'+
+'.mf{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}.mf label{font-size:.7rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}.mf select{font:inherit;font-weight:600;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 10px;width:100%}.mfb{display:flex;gap:6px}.mfb button{flex:1;font:inherit;font-size:.8rem;font-weight:600;color:var(--muted);background:transparent;border:1px solid var(--line);border-radius:8px;padding:6px 4px;cursor:pointer;text-align:center}.nav .mfb button{width:auto!important;flex:1 1 0!important;padding:6px 4px!important;text-align:center!important;border-radius:8px!important;font-size:.8rem!important}'+
 '@media (min-width:900px){body{padding-left:236px!important;padding-bottom:0!important}'+
 '.nav{position:fixed!important;top:0!important;bottom:0!important;left:0!important;right:auto!important;width:236px;flex-direction:column!important;justify-content:flex-start!important;align-items:stretch;gap:6px!important;padding:60px 12px 16px!important;border:0!important;border-right:1px solid var(--line)!important;overflow:auto;z-index:25}'+
 '.nav button{flex:none!important;width:100%;text-align:left;padding:10px 12px!important}'+
@@ -22,7 +23,17 @@ var css='.mg{display:contents}.mh{display:none}'+
 '.mh{display:block;font-size:.7rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding:6px 4px 2px;border-bottom:1px solid var(--line)}'+
 '#mBtn{position:fixed;top:10px;left:10px;z-index:45;font:inherit;font-weight:700;font-size:.9rem;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:8px 12px;cursor:pointer}}';
 var st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
-var mb=document.createElement('button');mb.type='button';mb.id='mBtn';mb.textContent='☰ Menú';mb.setAttribute('aria-expanded','false');document.body.appendChild(mb);
+var mb=document.createElement('button');mb.type='button';mb.id='mBtn';mb.textContent=window.__fz?'☰ '+window.__fz.name():'☰ Menú';mb.setAttribute('aria-expanded','false');document.body.appendChild(mb);
+
+var fz=window.__fz;
+if(fz){var fb=document.createElement('div');fb.className='mf';
+ fb.innerHTML='<label for="mFinca">Finca</label><select id="mFinca"></select><div class="mfb"><button type="button" id="mNew">+ Nueva finca</button><button type="button" id="mRen">Renombrar</button></div>';
+ nav.insertBefore(fb,nav.firstChild);
+ var sl=fb.querySelector('#mFinca');fz.list().forEach(function(f){var o=document.createElement('option');o.value=f.id;o.textContent=f.n;if(f.id===fz.act())o.selected=true;sl.appendChild(o);});
+ sl.addEventListener('change',function(){fz.go(sl.value);});
+ fb.querySelector('#mNew').addEventListener('click',function(){var n=prompt('Nombre de la finca nueva:');if(n==null)return;n=n.trim();if(!n)return;fz.add(n);});
+ fb.querySelector('#mRen').addEventListener('click',function(){var n=prompt('Nuevo nombre para "'+fz.name()+'":',fz.name());if(n==null)return;n=n.trim();if(!n)return;fz.rename(n);sl.options[sl.selectedIndex].textContent=n;mb.textContent='☰ '+n;});
+}
 function close(){nav.classList.remove('open');mb.setAttribute('aria-expanded','false');}
 mb.addEventListener('click',function(){var o=nav.classList.toggle('open');mb.setAttribute('aria-expanded',o);});
 nav.addEventListener('click',function(e){if(e.target.closest('button'))close();});
