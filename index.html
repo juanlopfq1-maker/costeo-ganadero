@@ -61,7 +61,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Archivo",system
 <script>
 // Cuenta y sincronización: localStorage <-> Supabase. Lo local manda (funciona sin internet); gana el cambio más reciente.
 (function(){
-var K=['costeo_lecheria_v1','costeo_ternos_v1','ventas_animales_v1','animales_dep_v1','pesajes_ternos_v1','hojas_vida_v1'],W='pesajes_ternos_v1';
+var K=['costeo_lecheria_v1','costeo_ternos_v1','ventas_animales_v1','animales_dep_v1','pesajes_ternos_v1','hojas_vida_v1','crias_cfg_v1'],W='pesajes_ternos_v1';
 var ls=localStorage,rawSet=Storage.prototype.setItem,dirty={},sb,fid,rol,sess,timer,busy=false,gate,chip,dlg,toastEl,step='in',dmsg='',dmsgOk=false,tt;
 function $(s,r){return (r||document).querySelector(s);}
 function keys(){return rol==='trabajador'?[W]:K;}
@@ -1304,7 +1304,8 @@ pBuild();
 buildInputs();buildDebts();render();onScroll();
 })(window.__dT);
 </script>
-<script src="animales.js?v=3"></script>
-<script src="wood.js?v=3"></script>
+<script src="animales.js?v=4"></script>
+<script src="wood.js?v=4"></script>
+<script src="crias.js?v=4"></script>
 </body>
 </html>
