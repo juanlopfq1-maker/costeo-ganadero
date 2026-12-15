@@ -80,7 +80,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Archivo",system
 #syncToast{position:fixed;left:50%;transform:translateX(-50%);bottom:84px;z-index:120;background:var(--ink);color:var(--bg);padding:9px 14px;border-radius:10px;font-size:.88rem;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90vw;text-align:center}
 #syncToast.show{opacity:1}
 </style>
-<script src="fincas.js?v=4"></script>
+<script src="fincas.js?v=5"></script>
 <script>
 // Cuenta y sincronización: localStorage <-> Supabase. Lo local manda (funciona sin internet); gana el cambio más reciente.
 (function(){
@@ -191,6 +191,19 @@ function mergeV(k,l,r){if(!Array.isArray(l)||!Array.isArray(r))return r;
   (x.ev||[]).concat(y.ev||[]).forEach(function(e){if(e&&!ids[e.id]){ids[e.id]=1;ev.push(e);}});if(x.ev||y.ev)o.ev=ev;
   if(x.plan||y.plan)o.plan=Object.assign({},y.plan,x.plan);if(!x.gen&&y.gen)o.gen=y.gen;return o;});
  Object.keys(mp).forEach(function(i){out.push(mp[i]);});return out;}
+function adoptAll(mem,fn){var P=window.__fz,n=0;if(!P)return 0;var ids=mem.map(function(x){return x.finca_id;});
+ P.list().forEach(function(f){var c=P.peek(f.id,'sync_fid');if(c&&ids.indexOf(c)<0){var alt=mem.filter(function(x){return fn[x.finca_id]===f.n&&P.linked().indexOf(x.finca_id)<0;})[0];if(alt){P.poke(f.id,'sync_fid',alt.finca_id);P.poke(f.id,'sync_rol',alt.rol);}}});
+ var lk=P.linked(),hd=P.hidden();mem.forEach(function(x){if(lk.indexOf(x.finca_id)<0&&hd.indexOf(x.finca_id)<0&&fn[x.finca_id]){P.adopt(fn[x.finca_id],x.finca_id,x.rol);lk.push(x.finca_id);n++;}});return n;}
+async function syncOthers(){var P=window.__fz;if(!P)return;var act=P.act();
+ for(var f of P.list()){if(f.id===act)continue;var cid=P.peek(f.id,'sync_fid');if(!cid)continue;
+  try{var ks=P.peek(f.id,'sync_rol')==='trabajador'?[W]:K,r=await sb.from('datos').select('clave,valor,updated_at').eq('finca_id',cid);if(r.error)continue;
+   var sl=Date.parse(P.peek(f.id,'sync_last'))||0,seen={},up=[],T=function(k){return Date.parse(P.peek(f.id,'ts_'+k))||0;},get=function(k){try{return JSON.parse(P.peek(f.id,k));}catch(e){return null;}};
+   r.data.forEach(function(d){if(ks.indexOf(d.clave)<0)return;seen[d.clave]=1;var t=Date.parse(d.updated_at),l=T(d.clave),loc=get(d.clave),v;
+    if(t>l){v=(l>sl&&loc)?mergeV(d.clave,loc,d.valor):d.valor;P.poke(f.id,d.clave,JSON.stringify(v));P.poke(f.id,'ts_'+d.clave,v===d.valor?d.updated_at:new Date().toISOString());if(v!==d.valor)up.push(d.clave);}
+    else if(t<l){v=(t>sl&&loc)?mergeV(d.clave,d.valor,loc):loc;if(v!==loc)P.poke(f.id,d.clave,JSON.stringify(v));up.push(d.clave);}});
+   ks.forEach(function(k){if(!seen[k]&&P.peek(f.id,k)!==null){if(!T(k))P.poke(f.id,'ts_'+k,new Date().toISOString());up.push(k);}});
+   var ok=true;for(var k of up){var v=get(k);if(v==null)continue;var u=await sb.from('datos').upsert({finca_id:cid,clave:k,valor:v,updated_at:P.peek(f.id,'ts_'+k)});if(u.error){ok=false;break;}}
+   if(ok)P.poke(f.id,'sync_last',new Date().toISOString());}catch(e){}}}
 async function connect(){if(busy||!sb)return;busy=true;try{await connect1();}catch(e){toast(err(e));}finally{busy=false;ui();}}
 async function connect1(){
  sess=(await sb.auth.getSession()).data.session;
@@ -202,20 +215,23 @@ async function connect1(){
  var m=await sb.from('miembros').select('finca_id,rol').limit(50);
  if(m.error){if(fid){hideGate();applyRole();toast('No se pudo sincronizar. Se reintentará.');}else showGate('in',err(m.error));return;}
  var lk=ls.getItem('sync_fid'),pk=lk&&m.data.filter(function(x){return x.finca_id===lk;})[0];
- if(!pk&&window.__fz){var oth=window.__fz.linked();
-  if(window.__fz.isDef())pk=m.data.filter(function(x){return oth.indexOf(x.finca_id)<0;})[0];
-  else{var cr=await sb.rpc('crear_finca',{nombre:window.__fz.name()});if(cr.error){toast(err(cr.error));return;}pk={finca_id:cr.data,rol:'dueno'};}}
+ var fn={},fr=await sb.from('fincas').select('id,nombre');if(!fr.error)(fr.data||[]).forEach(function(x){fn[x.id]=x.nombre;});
+ if(!pk&&window.__fz){var oth=window.__fz.linked(),un=m.data.filter(function(x){return oth.indexOf(x.finca_id)<0;}),nmx=window.__fz.name();
+  pk=un.filter(function(x){return fn[x.finca_id]===nmx;})[0]||(window.__fz.isDef()?un[0]:null);
+  if(!pk&&!window.__fz.isDef()){var cr=await sb.rpc('crear_finca',{nombre:nmx});if(cr.error){toast(err(cr.error));return;}pk={finca_id:cr.data,rol:'dueno'};}}
  else if(!pk)pk=m.data[0];
  if(pk){fid=pk.finca_id;rol=pk.rol;}else{fid=rol=null;ls.removeItem('sync_fid');ls.removeItem('sync_rol');showGate('finca');return;}
  rawSet.call(ls,'sync_fid',fid);rawSet.call(ls,'sync_rol',rol);hideGate();applyRole();
+ var adp=adoptAll(m.data,fn);
  var r=await sb.from('datos').select('clave,valor,updated_at').eq('finca_id',fid),changed=false,seen={};
  if(r.error){toast('No se pudo sincronizar. Se reintentará.');return;}
  r.data.forEach(function(d){seen[d.clave]=1;var t=Date.parse(d.updated_at);
   if(t>ts(d.clave)){var v=d.valor;if(ts(d.clave)>(Date.parse(ls.getItem('sync_last'))||0)){try{v=mergeV(d.clave,JSON.parse(ls.getItem(d.clave)),d.valor);}catch(e){}}
    rawSet.call(ls,d.clave,JSON.stringify(v));rawSet.call(ls,'ts_'+d.clave,v===d.valor?d.updated_at:new Date().toISOString());changed=true;}
-  else if(t<ts(d.clave))dirty[d.clave]=1;});
+  else if(t<ts(d.clave)){if(t>(Date.parse(ls.getItem('sync_last'))||0)){try{rawSet.call(ls,d.clave,JSON.stringify(mergeV(d.clave,d.valor,JSON.parse(ls.getItem(d.clave)))));changed=true;}catch(e){}}dirty[d.clave]=1;}});
  keys().forEach(function(k){if(!seen[k]&&ls.getItem(k)!==null){if(!ts(k))rawSet.call(ls,'ts_'+k,new Date().toISOString());dirty[k]=1;}});
- if(changed){stamp();try{sessionStorage.setItem('sync_toast','Datos actualizados desde la nube.');if(land&&land.hidden)sessionStorage.setItem('lp_skip','1');}catch(e){}location.reload();return;}
+ await syncOthers();
+ if(changed||adp){stamp();try{sessionStorage.setItem('sync_toast','Datos actualizados desde la nube.');if(land&&land.hidden)sessionStorage.setItem('lp_skip','1');}catch(e){}location.reload();return;}
  await push();}
 function drawDlg(){var s=signed(),h='';
  if(!s){h='<h3>Sin sesión</h3><p>'+(guest()?'Estás usando la app sin cuenta: tus datos solo están en este dispositivo.':'Inicia sesión para guardar tus datos en la nube.')+'</p><button class="pri" id="dIn" type="button">Iniciar sesión o crear cuenta</button><button id="dX" type="button">Cerrar</button>';}
@@ -252,6 +268,7 @@ addEventListener('DOMContentLoaded',function(){
  connect();
  addEventListener('online',function(){connect();});addEventListener('offline',ui);
  document.addEventListener('visibilitychange',function(){if(!document.hidden)connect();});
+ setInterval(function(){if(document.hidden||!navigator.onLine||busy||npend())return;var a=document.activeElement;while(a&&a.shadowRoot&&a.shadowRoot.activeElement)a=a.shadowRoot.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return;if(document.querySelector('dialog[open],#ppM'))return;connect();},45000);
  if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});});
 })();
 </script>
