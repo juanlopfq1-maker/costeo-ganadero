@@ -1,7 +1,7 @@
 // Traslados: entre Cria y levante y Animales adultos, o a otra finca (la hoja de vida y los pesajes se van con el animal).
 (function(){
 var H=window.__hv,fz=window.__fz;if(!H||!H.sr||!fz)return;
-var sr=H.sr,prev=window.__hw,T={open:false,sel:{},d:'',f:'',n:'',mode:'ad',cur:null};
+var sr=H.sr,prev=window.__hw,T={open:false,sel:{},fi:'',g:'',f:'',n:'',mode:'ad',cur:null};
 function esc(t){return String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
 function iso(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);}
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6);}
@@ -10,10 +10,10 @@ function ani(id){return H.A().filter(function(x){return x.id===id;})[0];}
 function fname(id){var f=fz.list().filter(function(x){return x.id===id;})[0];return f?f.n:id;}
 function lab(g){return g==='cl'?'Cría y levante':'Animales adultos';}
 function eligible(){return H.A().filter(function(a){return grp(a)===T.mode&&(a.estado||'activo')==='activo';}).sort(function(x,y){return String(x.n)<String(y.n)?-1:1;});}
-function dests(){var o=[];fz.list().forEach(function(f){['ad','cl'].forEach(function(g){if(f.id===fz.act()&&g===T.mode)return;var m=fz.mods(f.id),off=(g==='cl'?!m.c:!m.l);o.push([f.id+'|'+g,(f.id===fz.act()?'Esta finca':f.n)+' · '+lab(g)+(off?' (se activará esa sección)':'')]);});});return o;}
-function card(){var L=eligible(),n=L.filter(function(a){return T.sel[a.id];}).length,D=dests();if(!T.d||!D.some(function(x){return x[0]===T.d;}))T.d=D[0][0];
+function card(){var L=eligible(),n=L.filter(function(a){return T.sel[a.id];}).length,F=fz.list();if(!T.fi||!F.some(function(f){return f.id===T.fi;}))T.fi=fz.act();if(!T.g)T.g=T.mode==='cl'?'ad':'cl';
  return '<div class="card" id="trc"><h2>Trasladar animales</h2><p class="sub">Pasa animales de Cría y levante a Animales adultos (o al revés), o llévalos a otra finca. Su hoja de vida y sus pesajes van con ellos.</p><form id="trf"><div class="f">'+
- '<div><label for="trd">Destino</label><select id="trd" name="d">'+D.map(function(x){return '<option value="'+x[0]+'"'+(T.d===x[0]?' selected':'')+'>'+esc(x[1])+'</option>';}).join('')+'</select></div>'+
+ '<div><label for="trd">Finca destino</label><select id="trd" name="fi">'+F.map(function(f){return '<option value="'+f.id+'"'+(T.fi===f.id?' selected':'')+'>'+esc(f.n)+(f.id===fz.act()?' (esta)':'')+'</option>';}).join('')+'</select></div>'+
+ '<div><label for="trl">Lote / área destino</label><select id="trl" name="g">'+['ad','cl'].map(function(g){var off=(g==='cl'?!fz.mods(T.fi).c:!fz.mods(T.fi).l);return '<option value="'+g+'"'+(T.g===g?' selected':'')+'>'+lab(g)+(off?' (se activará)':'')+'</option>';}).join('')+'</select></div>'+
  '<div><label for="trh">Fecha</label><input id="trh" name="f" type="date" required max="'+iso()+'" value="'+esc(T.f||iso())+'"></div>'+
  '<div><label for="trn">Nota (opcional)</label><input id="trn" name="n" autocomplete="off" value="'+esc(T.n)+'"></div></div>'+
  '<h3 id="trk">Animales ('+n+' de '+L.length+')</h3><div class="fl"><button type="button" class="btn sm" data-trall="1">Marcar todos</button><button type="button" class="btn sm" data-trnone="1">Ninguno</button></div>'+
@@ -39,16 +39,16 @@ function run(ids,d,date,note){var p=d.split('|'),fid=p[0],g=p[1],mine=ids.map(an
   if(g==='cl'&&!fz.mods(fid).c)fz.setMod('c',1,fid);if(g==='ad'&&!fz.mods(fid).l)fz.setMod('l',1,fid);H.save();}
  say((ok?ok+' animal(es) trasladados a '+dn+' ('+L+'). Cambia de finca en el menú para verlos.':'No se trasladó ninguno.')+(skip.length?' No se movieron por tener ya el mismo número allá: '+skip.map(function(x){return '#'+x;}).join(', ')+'.':''));}
 sr.addEventListener('click',function(e){var t=e.target.closest('button');if(!t)return;var D=t.dataset;
- if(D.tro){T.open=true;T.sel={};if(T.cur){var a=ani(T.cur);if(a&&grp(a)===T.mode)T.sel[a.id]=1;}T.d='';T.f='';T.n='';H.draw();}
+ if(D.tro){T.open=true;T.sel={};if(T.cur){var a=ani(T.cur);if(a&&grp(a)===T.mode)T.sel[a.id]=1;}T.fi='';T.g='';T.f='';T.n='';H.draw();}
  else if(D.trx){T.open=false;H.draw();}
  else if(D.trall){T.sel={};eligible().forEach(function(a){T.sel[a.id]=1;});H.draw();}
  else if(D.trnone){T.sel={};H.draw();}});
 sr.addEventListener('change',function(e){var t=e.target;
  if(t.dataset&&t.dataset.trid){if(t.checked)T.sel[t.dataset.trid]=1;else delete T.sel[t.dataset.trid];var n=Object.keys(T.sel).length,g=sr.getElementById('trg'),k=sr.getElementById('trk');if(g)g.textContent='Trasladar '+n+' animales';if(k)k.textContent='Animales ('+n+' de '+eligible().length+')';}
- else if(t.form&&t.form.getAttribute('id')==='trf'&&t.name){T[t.name]=t.value;}});
+ else if(t.form&&t.form.getAttribute('id')==='trf'&&t.name){T[t.name]=t.value;if(t.name==='fi'||t.name==='g'){var x=t.form.elements.f.value,y=t.form.elements.n.value;T.f=x;T.n=y;H.draw();}}});
 sr.addEventListener('submit',function(e){var f=e.target;if(f.getAttribute('id')!=='trf')return;e.preventDefault();
- var ids=Object.keys(T.sel).filter(function(k){return ani(k);}),d=f.elements.d.value,dt=f.elements.f.value,nt=f.elements.n.value.trim();
- if(!ids.length){alert('Marca al menos un animal.');return;}if(!dt)return;if(dt>iso()){alert('La fecha no puede ser futura.');return;}
+ var ids=Object.keys(T.sel).filter(function(k){return ani(k);}),d=f.elements.fi.value+'|'+f.elements.g.value,dt=f.elements.f.value,nt=f.elements.n.value.trim();
+ if(!ids.length){alert('Marca al menos un animal.');return;}if(!dt)return;if(d===fz.act()+'|'+T.mode){alert('El animal ya está en esa finca y ese lote. Elige otro destino.');return;}if(dt>iso()){alert('La fecha no puede ser futura.');return;}
  var p=d.split('|'),dn=p[0]===fz.act()?'esta finca':fname(p[0]);if(!confirm('¿Trasladar '+ids.length+' animal(es) a '+dn+' · '+lab(p[1])+'?'))return;
  run(ids,d,dt,nt);});
 })();
