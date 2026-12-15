@@ -264,7 +264,7 @@ sr.addEventListener('submit',function(e){
  e.preventDefault();var a=find(S.sel),f=e.target;if(!a)return;if(f.getAttribute('id')==='gf'){var q=function(n){return f.elements[n]?String(f.elements[n].value).trim():'';},g2={f:q('f'),lab:q('lab'),id:q('muestra'),raza:q('raza'),cons:q('cons'),hap:q('hap'),ind:q('ind'),car:q('car'),nota:q('nota')};if(!Object.keys(g2).some(function(k){return g2[k];})){alert('Completa al menos un dato del análisis.');return;}a.gen=g2;S.gen=null;save();S.msg='Análisis genómico guardado.';draw();return;}if(f.id!=='evf')return;
  var g=function(n){return f.elements[n]?String(f.elements[n].value).trim():'';},ev={id:uid(),t:S.tipo,f:g('f'),x:g('x'),d:g('d')};
  if(!ev.f)return;if(S.tipo==='parto'&&!partoSave(a,ev,g))return;if(S.tipo==='leche'&&+g('del')>0)ev.del=+g('del');if(S.tipo==='salud'){ev.ret=Math.max(0,+g('ret')||0);if(!ev.x){alert('Escribe el problema de salud.');return;}}
- a.ev.push(ev);save();if(S.reload){S.reload=false;try{sessionStorage.setItem('hv_open',JSON.stringify({sel:a.id,msg:S.msg}));draw();setTimeout(function(){location.reload();},400);return;}catch(x){}}draw();});
+ a.ev.push(ev);save();if(S.reload){S.reload=false;try{sessionStorage.setItem('hv_open',JSON.stringify({sel:a.id,msg:S.msg}));draw();setTimeout(function(){try{sessionStorage.setItem('lp_skip','1');}catch(x){}location.reload();},400);return;}catch(x){}}draw();});
 window.addEventListener('storage',function(){load();if(!host.hidden)draw();});
 load();
 try{var ho=sessionStorage.getItem('hv_open');if(ho){sessionStorage.removeItem('hv_open');var o=JSON.parse(ho);S.sel=o.sel;S.msg=o.msg||'';setTimeout(function(){nA.click();},80);}}catch(e){}
