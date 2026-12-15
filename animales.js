@@ -135,6 +135,7 @@ function spark(ps){
 function matches(a){
  var q=S.q.trim().toLowerCase();
  if(q&&(String(a.n)+' '+(a.nombre||'')+' '+(a.raza||'')).toLowerCase().indexOf(q)<0)return false;
+ if(a.grupo==='cl')return false;
  var f=S.fil,r=repro(a);
  if(f==='todos')return true;
  if(f==='activo')return (a.estado||'activo')==='activo'&&a.grupo!=='cl';
@@ -148,12 +149,12 @@ function drawPanel(){
  act.forEach(function(a){var r=repro(a);if(r){if(r.st==='gest')g++;else if(r.st==='insem')ins++;else if(r.abiertos>=60||(r.st==='vacia'&&!r.lp))vac++;}
   alertas(a).forEach(function(x){al.push({id:a.id,k:x[0],t:x[1]});});if(retiro(a))rt++;});
  var ord={bad:0,warn:1,info:2,ok:3};al.sort(function(x,y){return ord[x.k]-ord[y.k];});
- return '<div class="card"><h2>Panel del hato</h2><div class="kp"><div class="k"><b>'+act.length+'</b><span>Activos</span></div><div class="k"><b>'+g+'</b><span>Gestantes</span></div><div class="k"><b>'+ins+'</b><span>Inseminadas</span></div><div class="k"><b>'+vac+'</b><span>Por servir</span></div><div class="k"><b>'+rt+'</b><span>En retiro</span></div></div>'+
+ return '<div class="card"><h2>Panel de animales adultos y productivos</h2><div class="kp"><div class="k"><b>'+act.length+'</b><span>Activos</span></div><div class="k"><b>'+g+'</b><span>Gestantes</span></div><div class="k"><b>'+ins+'</b><span>Inseminadas</span></div><div class="k"><b>'+vac+'</b><span>Por servir</span></div><div class="k"><b>'+rt+'</b><span>En retiro</span></div></div>'+
   (al.length?'<h3>Alertas ('+al.length+')</h3><ul class="al">'+al.map(function(x){return '<li class="'+x.k+'"><button type="button" data-go="'+x.id+'">'+esc(x.t)+'</button></li>';}).join('')+'</ul>':'<p class="none" style="margin-top:8px">Sin alertas por ahora.</p>')+'</div>';}
 function drawList(){
  var l=A.filter(matches).sort(function(x,y){return String(x.n).localeCompare(String(y.n),'es',{numeric:true});});
  var chips=[['activo','Activos'],['gest','Gestantes'],['alerta','Con alerta'],['descarte','Descarte'],['todos','Todos']].map(function(c){return '<button type="button" class="ch'+(S.fil===c[0]?' on':'')+'" data-fil="'+c[0]+'">'+c[1]+'</button>';}).join('');
- var html='<div class="card list"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Animales ('+l.length+')</h2><button type="button" class="btn pri sm" data-new="1">+ Nuevo</button></div>'+
+ var html='<div class="card list"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Animales adultos ('+l.length+')</h2><button type="button" class="btn pri sm" data-new="1">+ Nuevo</button></div>'+
   '<input id="q" type="search" placeholder="Buscar por número, nombre o raza" value="'+esc(S.q)+'" style="margin-top:8px"><div class="fl">'+chips+'</div>';
  var pj=pendientes();
  if(pj.length)html+='<button type="button" class="btn sm" data-imp="1" style="margin-bottom:8px">Traer '+pj.length+' animales de Pesajes</button>';
