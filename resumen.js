@@ -1,0 +1,56 @@
+// Resumen de fincas: conteo de animales por categoria en todas las fincas de la cuenta/dispositivo, con partos proximos y alertas.
+(function(){
+var fz=window.__fz,nav=document.querySelector('.nav'),hL=document.getElementById('hL');
+if(!fz||!nav||!hL)return;
+var DAY=864e5,GEST=283,SEC=['nL','nA','nC','nT'];
+function esc(t){return String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function nf(n){return new Intl.NumberFormat('es-CO',{maximumFractionDigits:0}).format(n);}
+function J(id,k){try{return JSON.parse(fz.peek(id,k));}catch(e){return null;}}
+function t(f){var x=Date.parse(f);return isNaN(x)?null:x;}
+function last(ev,types,re){var m=null;(ev||[]).forEach(function(e){if(types.indexOf(e.t)<0)return;if(re&&!re(e))return;var x=t(e.f);if(x!=null&&(m==null||x>m))m=x;});return m;}
+function fd(x){return new Date(x).toLocaleDateString('es-CO',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});}
+var CAT=[['ord','En ordeño','#3aa66b'],['sec','Secas','#e2ae55'],['nov','Novillas y levante','#5b8fd6'],['cri','Crías','#4cb5b0'],['mac','Machos','#9b7fd1']];
+function analyse(id,now){
+ var A=J(id,'hojas_vida_v1')||[],cfg=J(id,'crias_cfg_v1')||{},ds=(+cfg.destete>0?+cfg.destete:91),o={c:{ord:0,sec:0,nov:0,cri:0,mac:0},tot:0,pre:0,otros:{},prox:[],abi:[],sinF:0};
+ if(!Array.isArray(A))A=[];
+ A.forEach(function(a){var es=a.estado||'activo';if(es!=='activo'){o.otros[es]=(o.otros[es]||0)+1;return;}
+  o.tot++;var fn=t(a.fnac);if(fn==null)o.sinF++;
+  if(a.sexo==='M'){o.c.mac++;return;}
+  var lp=last(a.ev,['parto']),la=last(a.ev,['aborto']),ref=Math.max(lp||0,la||0),ls=last(a.ev,['seca']),sv=last(a.ev,['insem','monta']),
+   pos=last(a.ev,['diag'],function(e){return /pre[ñn]ad/i.test(e.x||'')&&!/no pre|vac[ií]a|negativ/i.test(e.x||'');}),
+   conf=pos&&sv&&pos>=ref&&sv>=ref,seca=false;
+  if(conf){o.pre++;var pe=sv+GEST*DAY;o.prox.push({a:a.n,f:pe,d:Math.round((pe-now)/DAY)});}
+  if(a.grupo==='cl'){if(fn!=null&&(now-fn)/DAY<=ds)o.c.cri++;else o.c.nov++;return;}
+  if(!ref){if(ls){o.c.sec++;seca=true;}else if(last(a.ev,['leche']))o.c.ord++;else o.c.nov++;return;}
+  seca=ls&&ls>=ref;if(seca)o.c.sec++;else o.c.ord++;
+  if(!conf&&!seca){var ab=Math.round((now-ref)/DAY);if(ab>100)o.abi.push({a:a.n,d:ab});}
+ });
+ var L=J(id,'costeo_lecheria_v1')||{};o.l=+L.litTot>0?+L.litTot:(+L.lVaca>0&&+L.prod>0?+L.lVaca*+L.prod:0);
+ return o;}
+var host=document.createElement('div');host.id='hR';host.hidden=true;host.setAttribute('role','region');host.setAttribute('aria-label','Resumen de fincas');
+hL.parentNode.insertBefore(host,hL);
+var st=document.createElement('style');st.textContent='#hR{max-width:1100px;margin:0 auto;padding:12px 14px 40px;color:var(--ink)}#hR h1{font-size:1.35rem;margin:6px 0 2px}#hR .sub{color:var(--muted);font-size:.88rem;margin:0 0 12px}.rk{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:14px}.rk div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}.rk b{display:block;font-size:1.5rem}.rk span{color:var(--muted);font-size:.8rem}.rc{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px}.rc h2{font-size:1.02rem;margin:0 0 10px}.rc table{width:100%;border-collapse:collapse;font-size:.86rem}.rc th,.rc td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:right}.rc th:first-child,.rc td:first-child{text-align:left}.rc th{color:var(--muted);font-weight:600}.rc tfoot td{font-weight:800}.rw{overflow-x:auto}.rb{display:flex;height:16px;border-radius:99px;overflow:hidden;background:var(--field,#0001);margin:4px 0 10px}.rb i{display:block;height:100%}.rl{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.8rem;color:var(--muted);margin-bottom:10px}.rl s{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;text-decoration:none}.rn{font-weight:700;margin:0 0 2px}.rg{font:inherit;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:4px 10px;cursor:pointer}.ru{margin:0;padding-left:18px;font-size:.88rem}.ru li{margin:3px 0}.rs{color:var(--muted);font-size:.84rem}';document.head.appendChild(st);
+function draw(){var now=Date.now(),F=fz.list(),R=F.map(function(f){return {f:f,r:analyse(f.id,now)};}),T={tot:0,pre:0,l:0,c:{ord:0,sec:0,nov:0,cri:0,mac:0}};
+ R.forEach(function(x){T.tot+=x.r.tot;T.pre+=x.r.pre;T.l+=x.r.l;CAT.forEach(function(c){T.c[c[0]]+=x.r.c[c[0]];});});
+ var h='<h1>Resumen de fincas</h1><p class="sub">'+F.length+(F.length===1?' finca':' fincas')+' en esta cuenta · solo animales activos · '+fd(now)+'</p>';
+ h+='<div class="rk"><div><b>'+nf(T.tot)+'</b><span>Animales en total</span></div>'+CAT.map(function(c){return '<div><b>'+nf(T.c[c[0]])+'</b><span>'+c[1]+'</span></div>';}).join('')+'<div><b>'+nf(T.pre)+'</b><span>Vacas preñadas</span></div><div><b>'+nf(T.l)+'</b><span>Leche L/día (calculadoras)</span></div></div>';
+ h+='<div class="rc"><h2>Por finca</h2><div class="rw"><table><thead><tr><th>Finca</th><th>Total</th>'+CAT.map(function(c){return '<th>'+c[1]+'</th>';}).join('')+'<th>Preñadas</th><th>L/día</th><th></th></tr></thead><tbody>'+
+  R.map(function(x){var r=x.r;return '<tr><td>'+esc(x.f.n)+(x.f.id===fz.act()?' <small class="rs">(abierta)</small>':'')+'</td><td><b>'+nf(r.tot)+'</b></td>'+CAT.map(function(c){return '<td>'+nf(r.c[c[0]])+'</td>';}).join('')+'<td>'+nf(r.pre)+'</td><td>'+(r.l?nf(r.l):'—')+'</td><td>'+(x.f.id===fz.act()?'':'<button class="rg" type="button" data-go="'+esc(x.f.id)+'">Abrir</button>')+'</td></tr>';}).join('')+
+  '</tbody>'+(R.length>1?'<tfoot><tr><td>Todas</td><td>'+nf(T.tot)+'</td>'+CAT.map(function(c){return '<td>'+nf(T.c[c[0]])+'</td>';}).join('')+'<td>'+nf(T.pre)+'</td><td>'+(T.l?nf(T.l):'—')+'</td><td></td></tr></tfoot>':'')+'</table></div></div>';
+ h+='<div class="rc"><h2>Composición del hato</h2><div class="rl">'+CAT.map(function(c){return '<span><s style="background:'+c[2]+'"></s>'+c[1]+'</span>';}).join('')+'</div>'+
+  R.map(function(x){var r=x.r;return '<p class="rn">'+esc(x.f.n)+' <span class="rs">· '+nf(r.tot)+' animales</span></p><div class="rb" role="img" aria-label="'+esc(x.f.n)+': '+CAT.map(function(c){return r.c[c[0]]+' '+c[1];}).join(', ')+'">'+(r.tot?CAT.map(function(c){return r.c[c[0]]?'<i title="'+c[1]+': '+r.c[c[0]]+'" style="width:'+(r.c[c[0]]/r.tot*100)+'%;background:'+c[2]+'"></i>':'';}).join(''):'')+'</div>';}).join('')+'</div>';
+ var prox=[],abi=[],sinF=0,otros={};R.forEach(function(x){x.r.prox.forEach(function(p){if(p.d<=90&&p.d>=-30)prox.push({fn:x.f.n,a:p.a,f:p.f,d:p.d});});x.r.abi.forEach(function(p){abi.push({fn:x.f.n,a:p.a,d:p.d});});sinF+=x.r.sinF;Object.keys(x.r.otros).forEach(function(k){otros[k]=(otros[k]||0)+x.r.otros[k];});});
+ prox.sort(function(a,b){return a.f-b.f;});abi.sort(function(a,b){return b.d-a.d;});
+ h+='<div class="rc"><h2>Partos esperados (próximos 90 días)</h2>'+(prox.length?'<ul class="ru">'+prox.map(function(p){return '<li><b>#'+esc(p.a)+'</b> · '+esc(p.fn)+' · '+fd(p.f)+' <span class="rs">('+(p.d<0?'hace '+(-p.d)+' días':p.d===0?'hoy':'en '+p.d+' días')+')</span></li>';}).join('')+'</ul>':'<p class="rs">Ninguno. Se calculan con vacas preñadas confirmadas (servicio + '+GEST+' días).</p>')+'</div>';
+ var ot=Object.keys(otros).map(function(k){return otros[k]+' '+k;}).join(' · ');
+ h+='<div class="rc"><h2>Para revisar</h2><ul class="ru">'+(abi.length?'<li><b>'+abi.length+'</b> vaca(s) con más de 100 días abiertas y sin preñez confirmada: '+abi.slice(0,8).map(function(p){return '#'+esc(p.a)+' ('+esc(p.fn)+', '+p.d+' d)';}).join(', ')+(abi.length>8?'…':'')+'</li>':'<li>Ninguna vaca pasa de 100 días abiertos.</li>')+
+  (sinF?'<li><b>'+sinF+'</b> animal(es) sin fecha de nacimiento: no se pueden clasificar bien las crías.</li>':'')+(ot?'<li>Fuera del conteo activo: '+esc(ot)+'.</li>':'')+'</ul></div>';
+ host.innerHTML=h;}
+host.addEventListener('click',function(e){var b=e.target.closest('[data-go]');if(b)fz.go(b.dataset.go);});
+var g=document.createElement('div');g.className='mg';g.innerHTML='<div class="mh">General</div>';
+var nR=document.createElement('button');nR.type='button';nR.id='nR';nR.setAttribute('aria-pressed','false');nR.textContent='Resumen de fincas';g.appendChild(nR);
+var first=nav.querySelector('.mg');nav.insertBefore(g,first||nav.firstChild);
+function off(){host.hidden=true;nR.classList.remove('on');nR.setAttribute('aria-pressed','false');}
+nR.addEventListener('click',function(){['hL','hT','hA'].forEach(function(i){var e=document.getElementById(i);if(e)e.hidden=true;});SEC.forEach(function(i){var b=document.getElementById(i);if(b){b.classList.remove('on');b.setAttribute('aria-pressed','false');}});draw();host.hidden=false;nR.classList.add('on');nR.setAttribute('aria-pressed','true');nav.classList.remove('open');var mb=document.getElementById('mBtn');if(mb)mb.setAttribute('aria-expanded','false');window.scrollTo(0,0);});
+SEC.forEach(function(i){var b=document.getElementById(i);if(b)b.addEventListener('click',off);});
+})();
