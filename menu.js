@@ -5,9 +5,10 @@ if(!nav||!nL||!nT)return;
 nav.setAttribute('aria-label','Secciones');
 nL.textContent='Costeo lechería';if(nA)nA.textContent='Animales adultos';nT.textContent='Costeo carne';
 function grp(t,btns){var g=document.createElement('div');g.className='mg';var h=document.createElement('div');h.className='mh';h.textContent=t;g.appendChild(h);btns.forEach(function(b){if(b)g.appendChild(b);});return g;}
-var gl=grp('Ganadería de leche',[nL,nA,nC]),gc=grp('Ganadería de carne',[nT]);
-nav.appendChild(gl);nav.appendChild(gc);
-var css='.mg{display:contents}.mh{display:none}'+
+var gl=grp('Ganadería de leche',[nL,nA]),gcl=grp('Cría y levante',[nC]),gc=grp('Ganadería de carne',[nT]);
+if(nC)nC.textContent='Animales de cría';
+nav.appendChild(gl);nav.appendChild(gcl);nav.appendChild(gc);
+var css='.mg{display:contents}.mh{display:none}.moff{display:none!important}.mf details{font-size:.82rem;color:var(--muted)}.mf summary{cursor:pointer;font-weight:600}.mf details label{display:flex;gap:8px;align-items:center;font-size:.85rem;font-weight:500;letter-spacing:0;text-transform:none;color:var(--ink);padding:5px 0}.mf details input{width:auto;min-height:0}'+
 '.mf{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}.mf label{font-size:.7rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}.mf select{font:inherit;font-weight:600;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 10px;width:100%}.mfb{display:flex;gap:6px}.mfb button{flex:1;font:inherit;font-size:.8rem;font-weight:600;color:var(--muted);background:transparent;border:1px solid var(--line);border-radius:8px;padding:6px 4px;cursor:pointer;text-align:center}.nav .mfb button{width:auto!important;flex:1 1 0!important;padding:6px 4px!important;text-align:center!important;border-radius:8px!important;font-size:.8rem!important}'+
 '@media (min-width:900px){body{padding-left:236px!important;padding-bottom:0!important}'+
 '.nav{position:fixed!important;top:0!important;bottom:0!important;left:0!important;right:auto!important;width:236px;flex-direction:column!important;justify-content:flex-start!important;align-items:stretch;gap:6px!important;padding:60px 12px 16px!important;border:0!important;border-right:1px solid var(--line)!important;overflow:auto;z-index:25}'+
@@ -27,13 +28,19 @@ var mb=document.createElement('button');mb.type='button';mb.id='mBtn';mb.textCon
 
 var fz=window.__fz;
 if(fz){var fb=document.createElement('div');fb.className='mf';
- fb.innerHTML='<label for="mFinca">Finca</label><select id="mFinca"></select><div class="mfb"><button type="button" id="mNew">+ Nueva finca</button><button type="button" id="mRen">Renombrar</button></div>';
+ fb.innerHTML='<label for="mFinca">Finca</label><select id="mFinca"></select><div class="mfb"><button type="button" id="mNew">+ Nueva finca</button><button type="button" id="mRen">Renombrar</button></div><details><summary>Secciones de esta finca</summary><label><input type="checkbox" data-md="l"> Lechería y animales adultos</label><label><input type="checkbox" data-md="c"> Cría y levante</label><label><input type="checkbox" data-md="t"> Carne</label></details>';
  nav.insertBefore(fb,nav.firstChild);
  var sl=fb.querySelector('#mFinca');fz.list().forEach(function(f){var o=document.createElement('option');o.value=f.id;o.textContent=f.n;if(f.id===fz.act())o.selected=true;sl.appendChild(o);});
  sl.addEventListener('change',function(){fz.go(sl.value);});
  fb.querySelector('#mNew').addEventListener('click',function(){var n=prompt('Nombre de la finca nueva:');if(n==null)return;n=n.trim();if(!n)return;fz.add(n);});
  fb.querySelector('#mRen').addEventListener('click',function(){var n=prompt('Nuevo nombre para "'+fz.name()+'":',fz.name());if(n==null)return;n=n.trim();if(!n)return;fz.rename(n);sl.options[sl.selectedIndex].textContent=n;mb.textContent='☰ '+n;});
 }
+function applyMods(){var m=fz?fz.mods():{l:1,c:1,t:1};gl.classList.toggle('moff',!m.l);gcl.classList.toggle('moff',!m.c);gc.classList.toggle('moff',!m.t);
+ var all=[nL,nA,nC,nT].filter(Boolean),vis=all.filter(function(b){return !b.closest('.moff');}),on=all.filter(function(b){return b.classList.contains('on');})[0];
+ if(vis.length&&(!on||on.closest('.moff')))vis[0].click();}
+if(fz){var cks=nav.querySelectorAll('[data-md]');
+ [].forEach.call(cks,function(c){c.checked=!!fz.mods()[c.dataset.md];c.addEventListener('change',function(){var m=fz.mods(),n=Object.keys(m).filter(function(k){return k===c.dataset.md?c.checked:m[k];}).length;if(!n){c.checked=true;alert('La finca necesita al menos una sección.');return;}fz.setMod(c.dataset.md,c.checked);applyMods();});});
+ setTimeout(applyMods,0);}
 function close(){nav.classList.remove('open');mb.setAttribute('aria-expanded','false');}
 mb.addEventListener('click',function(){var o=nav.classList.toggle('open');mb.setAttribute('aria-expanded',o);});
 nav.addEventListener('click',function(e){if(e.target.closest('button'))close();});
