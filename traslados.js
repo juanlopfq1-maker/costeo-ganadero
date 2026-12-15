@@ -32,8 +32,8 @@ function run(ids,d,date,note){var p=d.split('|'),fid=p[0],g=p[1],mine=ids.map(an
  var D=[],P=[],PS=[],ok=0,skip=[],dn=fname(fid),sn=fz.name();
  try{D=JSON.parse(fz.peek(fid,'hojas_vida_v1'))||[];}catch(e){}try{P=JSON.parse(fz.peek(fid,'pesajes_ternos_v1'))||[];}catch(e){}try{PS=JSON.parse(localStorage.getItem('pesajes_ternos_v1'))||[];}catch(e){}
  mine.forEach(function(a){if(D.some(function(x){return String(x.n)===String(a.n);})){skip.push(a.n);return;}
-  var o=JSON.parse(JSON.stringify(a));o.grupo=g==='cl'?'cl':'ad';o.estado='activo';delete o.fest;o.ev=(o.ev||[]).concat([{id:uid(),t:'nota',f:date,x:'Traslado desde '+sn,d:'A '+L+nt}]);D.push(o);
-  PS.filter(function(r){return String(r.a)===String(a.n);}).forEach(function(r){if(!P.some(function(q){return String(q.a)===String(r.a)&&q.f===r.f;}))P.push({a:r.a,s:r.s,f:r.f,p:r.p});});
+  var o=JSON.parse(JSON.stringify(a));o.grupo=g==='cl'?'cl':'ad';o.estado='activo';o.ev=(o.ev||[]).concat([{id:uid(),t:'nota',f:date,x:'Traslado desde '+sn,d:'A '+L+nt}]);D.push(o);
+  PS.filter(function(r){return r&&String(r.a).trim()===String(a.n).trim();}).forEach(function(r){if(!P.some(function(q){return q&&String(q.a).trim()===String(r.a).trim()&&q.f===r.f;}))P.push(JSON.parse(JSON.stringify(r)));});
   a.estado='trasladado';a.ev=a.ev||[];a.ev.push({id:uid(),t:'nota',f:date,x:'Traslado a '+dn,d:L+nt});if(a.gpdf)blob(a,fid);ok++;});
  if(ok){var now=new Date().toISOString();fz.poke(fid,'hojas_vida_v1',JSON.stringify(D));fz.poke(fid,'ts_hojas_vida_v1',now);fz.poke(fid,'pesajes_ternos_v1',JSON.stringify(P));fz.poke(fid,'ts_pesajes_ternos_v1',now);
   if(g==='cl'&&!fz.mods(fid).c)fz.setMod('c',1,fid);if(g==='ad'&&!fz.mods(fid).l)fz.setMod('l',1,fid);H.save();}
