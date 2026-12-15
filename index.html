@@ -22,64 +22,188 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Archivo",system
 .nav button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<style>
+#syncBtn{position:fixed;top:max(8px,env(safe-area-inset-top));right:8px;z-index:50;display:flex;align-items:center;gap:6px;font:600 12px/1 inherit;font-family:inherit;padding:7px 11px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+#syncBtn .dot{width:8px;height:8px;border-radius:50%;background:#8a9a92}
+#syncBtn .dot.ok{background:#3aa66b}#syncBtn .dot.warn{background:#d9a21b}
+#gate{position:fixed;inset:0;z-index:100;overflow:auto;background:var(--bg);color:var(--ink);display:flex;align-items:center;justify-content:center;padding:20px;font-family:inherit}
+#gate[hidden]{display:none}
+.gc{width:100%;max-width:380px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px}
+.gc h1{margin:0 0 4px;font-size:1.5rem}.gc h2{margin:0 0 6px;font-size:1.2rem}
+.gc .gs{margin:0 0 16px;color:var(--muted);font-size:.95rem;line-height:1.4}
+.gc .gt{display:flex;gap:6px;margin-bottom:6px}
+.gc .gt button{flex:1;font:inherit;font-weight:600;color:var(--muted);background:transparent;border:1px solid var(--line);border-radius:10px;padding:10px;cursor:pointer}
+.gc .gt button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.gc label{display:block;font-weight:600;font-size:.85rem;margin:12px 0 4px}
+.gc input{width:100%;font:inherit;font-size:16px;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+.gc .gp{display:flex;gap:6px}.gc .gp input{flex:1;min-width:0}
+.gc .gp button{font:inherit;font-weight:600;font-size:.85rem;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:transparent;color:var(--muted);cursor:pointer}
+.gc .pri,.gc .sec{width:100%;margin-top:14px;font:inherit;font-weight:700;padding:12px;border-radius:10px;cursor:pointer}
+.gc .pri{border:1px solid var(--ink);background:var(--ink);color:var(--bg)}
+.gc .sec{border:1px solid var(--line);background:transparent;color:var(--ink);font-weight:600}
+.gc button:disabled{opacity:.6;cursor:default}
+.gc .lnk{display:block;margin:12px auto 0;background:none;border:0;color:var(--muted);text-decoration:underline;font:inherit;font-size:.88rem;cursor:pointer}
+.gc .gm{min-height:1.3em;margin:10px 0 0;font-size:.9rem;color:#d4503f}.gc .gm.ok{color:#3aa66b}
+.gc .gn{margin:8px 0 0;color:var(--muted);font-size:.8rem;text-align:center}
+.gc hr{border:0;border-top:1px solid var(--line);margin:16px 0 0}
+#syncDlg{border:1px solid var(--line);border-radius:14px;padding:18px;width:min(340px,92vw);background:var(--card);color:var(--ink);font-family:inherit}
+#syncDlg::backdrop{background:rgba(0,0,0,.45)}
+#syncDlg h3{margin:0 0 4px;font-size:1.05rem;word-break:break-all}
+#syncDlg p{margin:4px 0;color:var(--muted);font-size:.9rem}
+#syncDlg input{width:100%;font:inherit;font-size:16px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);margin-top:8px}
+#syncDlg button{font:inherit;font-weight:600;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer;margin-top:8px;width:100%}
+#syncDlg button.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#syncDlg button.lnk{border:0;color:var(--muted);text-decoration:underline;font-weight:400;font-size:.85rem}
+#syncDlg .gm{color:#d4503f;font-size:.88rem;min-height:1.2em}#syncDlg .gm.ok{color:#3aa66b}
+#syncToast{position:fixed;left:50%;transform:translateX(-50%);bottom:84px;z-index:120;background:var(--ink);color:var(--bg);padding:9px 14px;border-radius:10px;font-size:.88rem;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90vw;text-align:center}
+#syncToast.show{opacity:1}
+</style>
 <script>
-// Sincroniza localStorage <-> Supabase. Local manda (funciona sin internet); gana el cambio más reciente.
+// Cuenta y sincronización: localStorage <-> Supabase. Lo local manda (funciona sin internet); gana el cambio más reciente.
 (function(){
 var K=['costeo_lecheria_v1','costeo_ternos_v1','ventas_animales_v1','animales_dep_v1','pesajes_ternos_v1'],W='pesajes_ternos_v1';
-var ls=localStorage,rawSet=Storage.prototype.setItem,dirty={},sb,fid,rol,sess,timer,msg='';
+var ls=localStorage,rawSet=Storage.prototype.setItem,dirty={},sb,fid,rol,sess,timer,busy=false,gate,chip,dlg,toastEl,step='in',dmsg='',dmsgOk=false,tt;
+function $(s,r){return (r||document).querySelector(s);}
 function keys(){return rol==='trabajador'?[W]:K;}
 function ts(k){return Date.parse(ls.getItem('ts_'+k))||0;}
+function npend(){return Object.keys(dirty).length;}
+function guest(){return ls.getItem('sync_guest')==='1';}
+function hasToken(){for(var i=0;i<ls.length;i++){var k=ls.key(i);if(k.indexOf('sb-')===0&&k.slice(-11)==='-auth-token')return true;}return false;}
+function err(e){var m=(e&&e.message)||String(e||'');
+ if(/Invalid login/i.test(m))return 'Correo o clave incorrectos.';
+ if(/not confirmed/i.test(m))return 'Falta confirmar tu correo. Revisa tu bandeja de entrada y el spam.';
+ if(/already registered/i.test(m))return 'Ese correo ya tiene cuenta. Toca Entrar.';
+ if(/at least|weak/i.test(m))return 'La clave debe tener mínimo 6 caracteres.';
+ if(/rate limit|too many|seconds/i.test(m))return 'Demasiados intentos. Espera unos minutos e inténtalo de nuevo.';
+ if(/fetch|network|offline/i.test(m))return 'Sin conexión. Conéctate a internet para continuar.';
+ if(/valid email|invalid format/i.test(m))return 'Escribe un correo válido.';
+ if(/same password|different from/i.test(m))return 'La nueva clave debe ser distinta de la anterior.';
+ return m;}
+function toast(t){if(!toastEl)return;toastEl.textContent=t;toastEl.classList.add('show');clearTimeout(tt);tt=setTimeout(function(){toastEl.classList.remove('show');},3500);}
+function ago(){var t=Date.parse(ls.getItem('sync_last'));if(!t)return 'aún no';var m=Math.round((Date.now()-t)/60000);return m<1?'hace un momento':m<60?'hace '+m+' min':m<1440?'hace '+Math.round(m/60)+' h':'hace '+Math.round(m/1440)+' d';}
+function stamp(){rawSet.call(ls,'sync_last',new Date().toISOString());}
+function signed(){return !!sess||(hasToken()&&!navigator.onLine&&!!ls.getItem('sync_uid'));}
+function ui(){if(!chip)return;var s=signed(),on=navigator.onLine,l=!s?'Iniciar sesión':!on?'Sin conexión':npend()?'Pendiente':'Sincronizado',c=!s||!on?'':npend()?'warn':'ok';
+ chip.innerHTML='<i class="dot '+c+'"></i>'+l;chip.setAttribute('aria-label','Cuenta: '+l);}
 Storage.prototype.setItem=function(k,v){rawSet.call(this,k,v);if(this===ls&&K.indexOf(k)>=0){rawSet.call(ls,'ts_'+k,new Date().toISOString());dirty[k]=1;clearTimeout(timer);timer=setTimeout(push,1500);ui();}};
-function ui(){var b=document.getElementById('syncBtn');if(!b)return;
- b.textContent=!sess?'☁ Iniciar sesión':!navigator.onLine?'☁ Sin conexión':Object.keys(dirty).length?'☁ Pendiente':'☁ Sincronizado';}
-async function push(){if(!fid||!navigator.onLine)return;
+function wipe(){K.forEach(function(k){ls.removeItem(k);ls.removeItem('ts_'+k);});['sync_fid','sync_rol','sync_last'].forEach(function(k){ls.removeItem(k);});dirty={};}
+async function push(){if(!fid||!navigator.onLine||!sb)return;var fail=false;
  for(var k of Object.keys(dirty)){if(keys().indexOf(k)<0){delete dirty[k];continue;}
   var v;try{v=JSON.parse(ls.getItem(k));}catch(e){delete dirty[k];continue;}
   var r=await sb.from('datos').upsert({finca_id:fid,clave:k,valor:v,updated_at:ls.getItem('ts_'+k)||new Date().toISOString()});
-  if(r.error){msg=r.error.message;break;}delete dirty[k];}
+  if(r.error){fail=true;break;}delete dirty[k];}
+ if(!fail)stamp();else{clearTimeout(timer);timer=setTimeout(push,30000);}
  ui();}
-async function connect(){
- var s=(await sb.auth.getSession()).data.session;sess=s;
- if(!s){fid=rol=null;ui();return;}
+function inert(on){Array.prototype.forEach.call(document.body.children,function(e){if(e!==gate&&e!==chip&&e!==dlg&&e!==toastEl)e.inert=on;});}
+function hideGate(){if(!gate||gate.hidden)return;gate.hidden=true;inert(false);if(chip)chip.hidden=false;}
+function showGate(s,m,ok){if(!gate)return;step=s;gate.hidden=false;inert(true);if(chip)chip.hidden=true;if(dlg&&dlg.open)dlg.close();drawGate(m,ok);}
+function msgSet(t,ok){var e=$('#gM',gate);if(e){e.textContent=t||'';e.className='gm'+(ok?' ok':'');}}
+function drawGate(m,ok){var em=ls.getItem('sync_email')||'',h='',up=step==='up';
+ if(step==='in'||step==='up'){
+  h='<h1>Costeo ganadero</h1><p class="gs">Tus datos de la finca, guardados y disponibles en todos tus dispositivos.</p>'+
+  '<div class="gt"><button type="button" id="gTin" class="'+(up?'':'on')+'">Entrar</button><button type="button" id="gTup" class="'+(up?'on':'')+'">Crear cuenta</button></div>'+
+  '<form id="gF" novalidate><label for="gE">Correo</label><input id="gE" type="email" autocomplete="email" inputmode="email" autocapitalize="none">'+
+  '<label for="gP">Clave'+(up?' (mínimo 6 caracteres)':'')+'</label><div class="gp"><input id="gP" type="password" autocomplete="'+(up?'new-password':'current-password')+'"><button type="button" id="gSee">Ver</button></div>'+
+  (up?'<label for="gP2">Repite la clave</label><input id="gP2" type="password" autocomplete="new-password">':'')+
+  '<p id="gM" class="gm" role="alert"></p><button class="pri" id="gGo" type="submit">'+(up?'Crear cuenta':'Entrar')+'</button></form>'+
+  (up?'':'<button type="button" class="lnk" id="gForgot">¿Olvidaste tu clave?</button>')+
+  '<hr><button type="button" class="sec" id="gGuest">Usar sin cuenta (solo en este dispositivo)</button><p class="gn">Sin cuenta tus datos no se guardan en la nube.</p>';
+ }else if(step==='forgot'){
+  h='<h2>Recuperar clave</h2><p class="gs">Escribe tu correo y te enviamos un enlace para crear una clave nueva.</p><form id="gF" novalidate><label for="gE">Correo</label><input id="gE" type="email" autocomplete="email" inputmode="email"><p id="gM" class="gm" role="alert"></p><button class="pri" id="gGo" type="submit">Enviar enlace</button></form><button type="button" class="lnk" id="gBack">Volver</button>';
+ }else if(step==='check'){
+  h='<h2>Revisa tu correo</h2><p class="gs">Te enviamos un enlace de confirmación a <b id="gWho"></b>. Ábrelo, y luego vuelve aquí y toca Entrar. Si no llega, mira en spam.</p><p id="gM" class="gm" role="alert"></p><button class="pri" id="gBack" type="button">Ya confirmé, entrar</button>';
+ }else if(step==='newpass'){
+  h='<h2>Clave nueva</h2><p class="gs">Escribe la clave nueva para tu cuenta.</p><form id="gF" novalidate><label for="gP">Clave nueva (mínimo 6)</label><input id="gP" type="password" autocomplete="new-password"><p id="gM" class="gm" role="alert"></p><button class="pri" id="gGo" type="submit">Guardar clave</button></form>';
+ }else if(step==='finca'){
+  h='<h2>Aún no tienes una finca</h2><p class="gs">Si eres el dueño, créala ahora. Si eres trabajador, pídele al dueño que te agregue con el correo <b id="gWho"></b> y toca Reintentar.</p><p id="gM" class="gm" role="alert"></p><button class="pri" id="gMk" type="button">Crear mi finca</button><button class="sec" id="gRe" type="button">Reintentar</button><button class="lnk" id="gOut" type="button">Cerrar sesión</button>';
+ }
+ gate.innerHTML='<div class="gc" role="dialog" aria-modal="true" aria-label="Cuenta">'+h+'</div>';
+ var w=$('#gWho',gate);if(w)w.textContent=step==='check'?(gate._em||''):em;
+ if(m)msgSet(m,ok);
+ var e=$('#gE',gate)||$('#gP',gate);if(e&&step!=='check'){if(gate._em&&$('#gE',gate))$('#gE',gate).value=gate._em;try{e.focus({preventScroll:true});}catch(x){}}
+ bindGate();}
+function bindGate(){
+ function on(i,f){var e=$('#'+i,gate);if(e)e.onclick=f;}
+ on('gTin',function(){keepEm();showGate('in');});on('gTup',function(){keepEm();showGate('up');});
+ on('gForgot',function(){keepEm();showGate('forgot');});on('gBack',function(){showGate('in');});
+ on('gSee',function(){var p=$('#gP',gate),v=p.type==='password';p.type=v?'text':'password';$('#gSee',gate).textContent=v?'Ocultar':'Ver';});
+ on('gGuest',function(){rawSet.call(ls,'sync_guest','1');hideGate();ui();toast('Modo sin cuenta: tus datos quedan solo en este dispositivo.');});
+ on('gMk',async function(){var b=$('#gMk',gate);b.disabled=true;var c=await sb.rpc('crear_finca',{nombre:'Finca Triángulo'});if(c.error){b.disabled=false;msgSet(err(c.error));return;}await connect();});
+ on('gRe',function(){connect();});
+ on('gOut',async function(){await sb.auth.signOut();sess=null;showGate('in');});
+ var f=$('#gF',gate);if(f)f.onsubmit=submitGate;}
+function keepEm(){var e=$('#gE',gate);if(e)gate._em=e.value.trim();}
+async function submitGate(ev){ev.preventDefault();var em=($('#gE',gate)||{}).value,pw=($('#gP',gate)||{}).value,b=$('#gGo',gate),old=b.textContent;
+ em=(em||'').trim();gate._em=em;
+ function bad(t){msgSet(t);return;}
+ if(step!=='newpass'&&(em.indexOf('@')<1||em.indexOf('.')<0))return bad('Escribe un correo válido.');
+ if((step==='in'||step==='up'||step==='newpass')&&(pw||'').length<6)return bad('La clave debe tener mínimo 6 caracteres.');
+ if(step==='up'&&pw!==$('#gP2',gate).value)return bad('Las dos claves no coinciden.');
+ b.disabled=true;b.textContent='Un momento…';msgSet('');var r;
+ try{
+  if(step==='in'){r=await sb.auth.signInWithPassword({email:em,password:pw});if(r.error)throw r.error;await connect();}
+  else if(step==='up'){r=await sb.auth.signUp({email:em,password:pw,options:{emailRedirectTo:location.origin+location.pathname}});if(r.error)throw r.error;
+   if(r.data.session)await connect();
+   else if(r.data.user&&r.data.user.identities&&!r.data.user.identities.length){b.disabled=false;b.textContent=old;return msgSet('Ese correo ya tiene cuenta. Toca Entrar.');}
+   else showGate('check');}
+  else if(step==='forgot'){r=await sb.auth.resetPasswordForEmail(em,{redirectTo:location.origin+location.pathname});if(r.error)throw r.error;b.disabled=false;b.textContent=old;msgSet('Listo. Si el correo tiene cuenta, te llegará un enlace.',true);}
+  else if(step==='newpass'){r=await sb.auth.updateUser({password:pw});if(r.error)throw r.error;toast('Clave actualizada.');await connect();}
+ }catch(e){var g=$('#gGo',gate);if(g){g.disabled=false;g.textContent=old;}msgSet(err(e));}}
+function applyRole(){var w=rol==='trabajador',n=$('#nL');if(!w||!n)return;
+ n.style.display='none';var t=$('#nT');if(t)t.click();var h=$('#hT'),r=h&&h.shadowRoot;if(r){var c=r.getElementById('tC'),p=r.getElementById('tP');if(c)c.style.display='none';if(p)p.click();}}
+async function connect(){if(busy||!sb)return;busy=true;try{await connect1();}catch(e){toast(err(e));}finally{busy=false;ui();}}
+async function connect1(){
+ sess=(await sb.auth.getSession()).data.session;
+ if(!sess){fid=rol=null;if(!(hasToken()&&!navigator.onLine)&&!guest())showGate('in');return;}
+ var uid=ls.getItem('sync_uid');if(uid&&uid!==sess.user.id)wipe();
+ rawSet.call(ls,'sync_uid',sess.user.id);rawSet.call(ls,'sync_email',sess.user.email||'');
  fid=ls.getItem('sync_fid');rol=ls.getItem('sync_rol');
- if(!navigator.onLine){ui();return;}
+ if(!navigator.onLine){hideGate();applyRole();return;}
  var m=await sb.from('miembros').select('finca_id,rol').limit(1);
- if(m.error){msg=m.error.message;ui();return;}
- if(m.data.length){fid=m.data[0].finca_id;rol=m.data[0].rol;}
- else if(confirm('Tu usuario aún no pertenece a ninguna finca. ¿Crear tu finca?')){
-  var c=await sb.rpc('crear_finca',{nombre:'Finca Triángulo'});if(c.error){msg=c.error.message;ui();return;}fid=c.data;rol='dueno';}
- else{ui();return;}
- rawSet.call(ls,'sync_fid',fid);rawSet.call(ls,'sync_rol',rol);
+ if(m.error){if(fid){hideGate();applyRole();toast('No se pudo sincronizar. Se reintentará.');}else showGate('in',err(m.error));return;}
+ if(m.data.length){fid=m.data[0].finca_id;rol=m.data[0].rol;}else{fid=rol=null;ls.removeItem('sync_fid');ls.removeItem('sync_rol');showGate('finca');return;}
+ rawSet.call(ls,'sync_fid',fid);rawSet.call(ls,'sync_rol',rol);hideGate();applyRole();
  var r=await sb.from('datos').select('clave,valor,updated_at').eq('finca_id',fid),changed=false,seen={};
- if(r.error){msg=r.error.message;ui();return;}
+ if(r.error){toast('No se pudo sincronizar. Se reintentará.');return;}
  r.data.forEach(function(d){seen[d.clave]=1;var t=Date.parse(d.updated_at);
   if(t>ts(d.clave)){rawSet.call(ls,d.clave,JSON.stringify(d.valor));rawSet.call(ls,'ts_'+d.clave,d.updated_at);changed=true;}
   else if(t<ts(d.clave))dirty[d.clave]=1;});
  keys().forEach(function(k){if(!seen[k]&&ls.getItem(k)!==null){if(!ts(k))rawSet.call(ls,'ts_'+k,new Date().toISOString());dirty[k]=1;}});
- if(changed){location.reload();return;}
+ if(changed){stamp();try{sessionStorage.setItem('sync_toast','Datos actualizados desde la nube.');}catch(e){}location.reload();return;}
  await push();}
-function dlg(){var d=document.getElementById('syncDlg');d.innerHTML='';var h='';
- if(!sess)h='<h3>Iniciar sesión</h3><input id="sE" type="email" placeholder="Correo" autocomplete="username"><input id="sP" type="password" placeholder="Clave (mín. 6)" autocomplete="current-password"><div><button id="sIn">Entrar</button> <button id="sUp">Crear cuenta</button></div>';
- else h='<h3>'+sess.user.email+'</h3><p>'+(rol==='dueno'?'Dueño':rol==='trabajador'?'Trabajador (solo pesajes)':'Sin finca')+' · '+(Object.keys(dirty).length?Object.keys(dirty).length+' cambio(s) pendiente(s)':'todo sincronizado')+'</p>'+
-  (rol==='dueno'?'<input id="sW" type="email" placeholder="Correo del trabajador (ya registrado)"><button id="sAdd">Agregar trabajador</button>':'')+'<div><button id="sOut">Cerrar sesión</button></div>';
- d.innerHTML=h+'<p id="sM" style="color:#a33;font-size:13px">'+msg+'</p><button id="sX">Cerrar</button>';
- function q(i){return d.querySelector('#'+i);}
- q('sX').onclick=function(){d.close();};
- if(!sess){q('sIn').onclick=async function(){var r=await sb.auth.signInWithPassword({email:q('sE').value,password:q('sP').value});if(r.error){msg=r.error.message;return dlg();}msg='';d.close();connect();};
-  q('sUp').onclick=async function(){var r=await sb.auth.signUp({email:q('sE').value,password:q('sP').value});msg=r.error?r.error.message:'Cuenta creada. Si pide confirmar, revisa tu correo y luego entra.';dlg();};}
- else{q('sOut').onclick=async function(){await sb.auth.signOut();d.close();connect();};
-  if(q('sAdd'))q('sAdd').onclick=async function(){var r=await sb.rpc('agregar_trabajador',{fid:fid,correo:q('sW').value});msg=r.error?r.error.message:'Trabajador agregado.';dlg();};}
- d.showModal();}
+function drawDlg(){var s=signed(),h='';
+ if(!s){h='<h3>Sin sesión</h3><p>'+(guest()?'Estás usando la app sin cuenta: tus datos solo están en este dispositivo.':'Inicia sesión para guardar tus datos en la nube.')+'</p><button class="pri" id="dIn" type="button">Iniciar sesión o crear cuenta</button><button id="dX" type="button">Cerrar</button>';}
+ else{var ro=rol==='dueno'?'Dueño':rol==='trabajador'?'Trabajador (solo pesajes)':'Sin finca';
+  h='<h3 id="dWho"></h3><p>'+ro+'</p><p>'+(navigator.onLine?(npend()?npend()+' cambio(s) por subir.':'Todo sincronizado.'):'Sin conexión: se guardará al volver internet.')+' Última sincronización: '+ago()+'.</p>'+
+  '<button class="pri" id="dSync" type="button">Sincronizar ahora</button>'+
+  (rol==='dueno'?'<input id="dW" type="email" placeholder="Correo del trabajador (ya registrado)" autocapitalize="none"><button id="dAdd" type="button">Agregar trabajador</button>':'')+
+  '<p id="dM" class="gm'+(dmsgOk?' ok':'')+'" role="status"></p><button id="dOut" type="button">Cerrar sesión</button><button class="lnk" id="dWipe" type="button">Cerrar sesión y borrar datos de este dispositivo</button><button id="dX" type="button">Cerrar</button>';}
+ dlg.innerHTML=h;var w=$('#dWho',dlg);if(w)w.textContent=ls.getItem('sync_email')||'';var m=$('#dM',dlg);if(m)m.textContent=dmsg;dmsg='';
+ function on(i,f){var e=$('#'+i,dlg);if(e)e.onclick=f;}
+ on('dX',function(){dlg.close();});on('dIn',function(){showGate('in');});
+ on('dSync',async function(){await connect();drawDlg();});
+ on('dAdd',async function(){var c=$('#dW',dlg).value.trim();if(c.indexOf('@')<1){dmsg='Escribe un correo válido.';dmsgOk=false;return drawDlg();}
+  var r=await sb.rpc('agregar_trabajador',{fid:fid,correo:c});dmsgOk=!r.error;dmsg=r.error?(/no está registrado/i.test(r.error.message)?'Ese correo aún no tiene cuenta. Pídele que toque Crear cuenta primero.':err(r.error)):'Trabajador agregado.';drawDlg();});
+ on('dOut',async function(){if(npend()&&!confirm('Hay cambios sin subir. Si cierras sesión ahora seguirán guardados en este dispositivo. ¿Cerrar sesión?'))return;await sb.auth.signOut();sess=null;fid=rol=null;showGate('in');});
+ on('dWipe',async function(){if(!confirm('Se borrarán los datos de este dispositivo (los de la nube se conservan). ¿Continuar?'))return;await sb.auth.signOut();wipe();ls.removeItem('sync_uid');ls.removeItem('sync_email');location.reload();});
+ }
 addEventListener('DOMContentLoaded',function(){
- var b=document.createElement('button');b.id='syncBtn';b.type='button';b.style.cssText='position:fixed;top:8px;right:8px;z-index:50;font:600 12px Archivo,sans-serif;padding:6px 10px;border-radius:99px;border:1px solid #d6ded8;background:#fff;color:#14231d';
- var d=document.createElement('dialog');d.id='syncDlg';d.style.cssText='border:1px solid #d6ded8;border-radius:12px;padding:16px;max-width:320px;font:14px Archivo,sans-serif';
- document.body.append(b,d);b.onclick=function(){if(!window.supabase){alert('Sin conexión: la sincronización estará disponible cuando haya internet.');return;}dlg();};
- if(!window.supabase){b.textContent='☁ Sin conexión';return;}
+ chip=document.createElement('button');chip.id='syncBtn';chip.type='button';
+ gate=document.createElement('div');gate.id='gate';gate.hidden=true;
+ dlg=document.createElement('dialog');dlg.id='syncDlg';
+ toastEl=document.createElement('div');toastEl.id='syncToast';toastEl.setAttribute('role','status');
+ document.body.append(chip,gate,dlg,toastEl);
+ var pt;try{pt=sessionStorage.getItem('sync_toast');sessionStorage.removeItem('sync_toast');}catch(e){}if(pt)toast(pt);
+ chip.onclick=function(){if(!sb){toast('Sin conexión: la cuenta estará disponible cuando haya internet.');return;}if(!signed()){showGate('in');return;}drawDlg();dlg.showModal();};
+ ui();
+ if(!window.supabase){chip.innerHTML='<i class="dot"></i>Sin conexión';return;}
  sb=supabase.createClient('https://owpxxhugumovxdlnqwlw.supabase.co','sb_publishable_U0kzVFetyUgyvRJrlbu6JA_VXW5igbk');
- ui();connect();
- addEventListener('online',connect);addEventListener('offline',ui);
+ sb.auth.onAuthStateChange(function(ev){if(ev==='PASSWORD_RECOVERY')setTimeout(function(){showGate('newpass');},0);});
+ if(!guest()&&!hasToken())showGate('in');
+ connect();
+ addEventListener('online',function(){connect();});addEventListener('offline',ui);
  document.addEventListener('visibilitychange',function(){if(!document.hidden)connect();});
- if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');});
+ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});});
 })();
 </script>
 </head>
