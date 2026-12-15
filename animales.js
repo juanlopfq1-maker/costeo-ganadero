@@ -204,7 +204,8 @@ function genCard(a){
  }else h+='<p class="none">Si tienes un análisis genómico de este animal, agrégalo aquí. No es obligatorio.</p><button type="button" class="btn sm" data-gen="1">+ Agregar análisis genómico</button>';
  return h+'</div>';}
 function probs(a){var c={};a.ev.forEach(function(e){if(e.t==='salud'&&e.x)c[e.x]=(c[e.x]||0)+1;});var k=Object.keys(c);return k.length?'<h3>Problemas de salud</h3><div class="fl">'+k.map(function(x){return '<span class="bd r">'+esc(x)+' ×'+c[x]+'</span>';}).join('')+'</div>':'';}
-function evx(){var t=TIPOS[S.tipo];if(S.tipo==='parto')return partoF();if(S.tipo==='leche')return '<div><label for="ex">Litros por día</label><input id="ex" name="x" type="number" step="0.1" min="0" required></div><div><label for="edl">Días en leche (si no hay parto registrado)</label><input id="edl" name="del" type="number" min="1" max="500"></div>';if(S.tipo==='diag')return '<div><label for="ex">Resultado</label><select id="ex" name="x"><option>Preñada</option><option>Vacía</option></select></div>';
+function evx(){var h=evx0();return window.__inv&&window.__inv.fx?window.__inv.fx(S.tipo,h):h;}
+function evx0(){var t=TIPOS[S.tipo];if(S.tipo==='parto')return partoF();if(S.tipo==='leche')return '<div><label for="ex">Litros por día</label><input id="ex" name="x" type="number" step="0.1" min="0" required></div><div><label for="edl">Días en leche (si no hay parto registrado)</label><input id="edl" name="del" type="number" min="1" max="500"></div>';if(S.tipo==='diag')return '<div><label for="ex">Resultado</label><select id="ex" name="x"><option>Preñada</option><option>Vacía</option></select></div>';
  if(S.tipo==='salud')return '<div><label for="ex">Problema</label><input id="ex" name="x" list="pl" autocomplete="off"><datalist id="pl">'+PROBS.map(function(p){return '<option value="'+p+'">';}).join('')+'</datalist></div><div><label for="er">Días de retiro de leche</label><input id="er" name="ret" type="number" min="0" value="0"></div>';
  return t.x?'<div><label for="ex">'+t.x+'</label><input id="ex" name="x" autocomplete="off"></div>':'';}
 function lastToro(a,f){var t='';sorted(a).forEach(function(e){if((e.t==='insem'||e.t==='monta')&&e.f<=f&&e.x)t=e.x;});return t;}
@@ -251,7 +252,7 @@ sr.addEventListener('click',function(e){
  else if(t.dataset.new){var n=prompt('Número o arete del animal nuevo:');if(n==null)return;n=n.trim();if(!n)return;if(A.some(function(a){return String(a.n)===n;})){alert('Ya existe el animal #'+n);return;}var a={id:uid(),n:n,sexo:'H',estado:'activo',origen:'finca',ev:[]};if(S.mode==='cl')a.grupo='cl';A.push(a);save();S.sel=a.id;S.fil='activo';draw();}
  else if(t.dataset.imp){pendientes().forEach(function(p){A.push({id:uid(),n:p.n,sexo:p.s==='M'?'M':'H',estado:'activo',origen:'finca',ev:[]});});save();draw();}
  else if(t.dataset.del){var a=find(S.sel);if(a&&confirm('¿Eliminar el animal #'+a.n+' y toda su hoja de vida? Quedará en la Papelera por si te equivocas.')){A=A.filter(function(x){return x.id!==a.id;});S.sel=null;save();draw();}}
- else if(t.dataset.rm){var a2=find(S.sel);if(a2&&confirm('¿Eliminar este evento?')){a2.ev=a2.ev.filter(function(x){return x.id!==t.dataset.rm;});save();draw();}}
+ else if(t.dataset.rm){var a2=find(S.sel);if(a2&&confirm('¿Eliminar este evento?')){var xe2=a2.ev.filter(function(x){return x.id===t.dataset.rm;})[0];if(xe2&&window.__inv&&window.__inv.onRm)window.__inv.onRm(xe2);a2.ev=a2.ev.filter(function(x){return x.id!==t.dataset.rm;});save();draw();}}
 });
 sr.addEventListener('input',function(e){if(e.target.id==='ex'&&e.target.dataset.auto)e.target.dataset.auto='0';if(e.target.id==='q'){S.q=e.target.value;redrawSide();}});
 sr.addEventListener('change',function(e){
@@ -264,6 +265,7 @@ sr.addEventListener('submit',function(e){
  e.preventDefault();var a=find(S.sel),f=e.target;if(!a)return;if(f.getAttribute('id')==='gf'){var q=function(n){return f.elements[n]?String(f.elements[n].value).trim():'';},g2={f:q('f'),lab:q('lab'),id:q('muestra'),raza:q('raza'),cons:q('cons'),hap:q('hap'),ind:q('ind'),car:q('car'),nota:q('nota')};if(!Object.keys(g2).some(function(k){return g2[k];})){alert('Completa al menos un dato del análisis.');return;}a.gen=g2;S.gen=null;save();S.msg='Análisis genómico guardado.';draw();return;}if(f.id!=='evf')return;
  var g=function(n){return f.elements[n]?String(f.elements[n].value).trim():'';},ev={id:uid(),t:S.tipo,f:g('f'),x:g('x'),d:g('d')};
  if(!ev.f)return;if(S.tipo==='parto'&&!partoSave(a,ev,g))return;if(S.tipo==='leche'&&+g('del')>0)ev.del=+g('del');if(S.tipo==='salud'){ev.ret=Math.max(0,+g('ret')||0);if(!ev.x){alert('Escribe el problema de salud.');return;}}
+ if(window.__inv&&window.__inv.onEv){var im=window.__inv.onEv(a,ev,g);if(im)S.msg=im;}
  a.ev.push(ev);save();if(S.reload){S.reload=false;try{sessionStorage.setItem('hv_open',JSON.stringify({sel:a.id,msg:S.msg}));draw();setTimeout(function(){try{sessionStorage.setItem('lp_skip','1');}catch(x){}location.reload();},400);return;}catch(x){}}draw();});
 window.addEventListener('storage',function(){load();if(!host.hidden)draw();});
 load();
