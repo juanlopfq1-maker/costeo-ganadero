@@ -32,8 +32,8 @@ if(fz){var fb=document.createElement('div');fb.className='mf';
  nav.insertBefore(fb,nav.firstChild);
  var sl=fb.querySelector('#mFinca');fz.list().forEach(function(f){var o=document.createElement('option');o.value=f.id;o.textContent=f.n;if(f.id===fz.act())o.selected=true;sl.appendChild(o);});
  sl.addEventListener('change',function(){fz.go(sl.value);});
- fb.querySelector('#mNew').addEventListener('click',function(){var n=prompt('Nombre de la finca nueva:');if(n==null)return;n=n.trim();if(!n)return;fz.add(n);});
- fb.querySelector('#mRen').addEventListener('click',function(){var n=prompt('Nuevo nombre para "'+fz.name()+'":',fz.name());if(n==null)return;n=n.trim();if(!n)return;fz.rename(n);sl.options[sl.selectedIndex].textContent=n;mb.textContent='☰ '+n;});
+ fb.querySelector('#mNew').addEventListener('click',function(){window.__ask('Nombre de la finca nueva:','',function(n){fz.add(n);});});
+ fb.querySelector('#mRen').addEventListener('click',function(){window.__ask('Nuevo nombre para "'+fz.name()+'":',fz.name(),function(n){fz.rename(n);sl.options[sl.selectedIndex].textContent=n;mb.textContent='☰ '+n;});});
 }
 function applyMods(){var m=fz?fz.mods():{l:1,c:1,t:1};gl.classList.toggle('moff',!m.l);gcl.classList.toggle('moff',!m.c);gc.classList.toggle('moff',!m.t);
  var all=[nL,nA,nC,nT].filter(Boolean),vis=all.filter(function(b){return !b.closest('.moff');}),on=all.filter(function(b){return b.classList.contains('on');})[0];
@@ -49,3 +49,18 @@ function sync(){gl.hidden=nL.style.display==='none';}
 try{new MutationObserver(sync).observe(nL,{attributes:true,attributeFilter:['style']});}catch(e){}
 sync();
 })();
+
+/* UX: cuadro de texto propio (reemplaza prompt) + aviso de valores de ejemplo */
+window.__ask=function(msg,def,ok){var o=document.createElement('div');o.style.cssText='position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px';
+ var f=document.createElement('form');f.setAttribute('role','dialog');f.setAttribute('aria-modal','true');f.style.cssText='background:var(--card,#173a29);color:var(--ink,#eef3ee);border:1px solid var(--line,#2f5a42);border-radius:14px;padding:18px;max-width:380px;width:100%;font-family:inherit';
+ var l=document.createElement('label');l.textContent=msg;l.style.cssText='display:block;margin-bottom:10px;font-weight:600';var i=document.createElement('input');i.value=def||'';i.style.cssText='width:100%;box-sizing:border-box;padding:12px;font:inherit;font-size:16px;border-radius:10px;border:1px solid var(--line,#2f5a42);background:var(--bg,#10291d);color:inherit';i.setAttribute('aria-label',msg);
+ var b=document.createElement('div');b.style.cssText='display:flex;gap:8px;justify-content:flex-end;margin-top:14px';b.innerHTML='<button type="button" data-x style="padding:10px 14px;font:inherit;border-radius:10px;cursor:pointer">Cancelar</button><button style="padding:10px 14px;font:inherit;border-radius:10px;cursor:pointer;font-weight:700">Aceptar</button>';
+ f.appendChild(l);f.appendChild(i);f.appendChild(b);o.appendChild(f);document.body.appendChild(o);i.focus();i.select();
+ function close(){o.remove();}
+ f.addEventListener('submit',function(e){e.preventDefault();var v=i.value.trim();close();if(v)ok(v);});
+ b.querySelector('[data-x]').onclick=close;o.addEventListener('mousedown',function(e){if(e.target===o)close();});o.addEventListener('keydown',function(e){if(e.key==='Escape')close();});};
+[['hL','costeo_lecheria_v1'],['hT','costeo_ternos_v1']].forEach(function(x){try{var h=document.getElementById(x[0]),r=h&&h.shadowRoot;if(!r||localStorage.getItem(x[1])!==null)return;
+ var b=document.createElement('div');b.setAttribute('role','note');b.style.cssText='margin:0 0 12px;padding:10px 12px;border-radius:10px;border:1px solid #c9a227;background:rgba(201,162,39,.15);color:inherit;font-size:.92rem;display:flex;gap:10px;align-items:center;flex-wrap:wrap';
+ b.innerHTML='<span><b>Valores de ejemplo.</b> Los resultados de abajo no son de tu finca: cambia los números por los tuyos.</span><button type="button" style="padding:6px 12px;font:inherit;border-radius:8px;cursor:pointer">Entendido</button>';
+ var mn=r.querySelector('main'),rt=mn?mn.parentNode:r;rt.insertBefore(b,mn||rt.firstChild);b.querySelector('button').onclick=function(){b.remove();};
+ r.addEventListener('input',function(){if(b.parentNode&&localStorage.getItem(x[1])!==null)b.remove();});}catch(e){}});
