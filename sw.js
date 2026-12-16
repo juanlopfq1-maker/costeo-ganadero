@@ -1,6 +1,9 @@
-// Red primero, caché de respaldo: la app y sus librerías abren sin internet tras la primera visita.
+// Red primero (máx. 3 s), caché de respaldo: abre sin internet o con señal mala tras la primera visita.
 self.addEventListener('install',function(){self.skipWaiting();});
 self.addEventListener('activate',function(e){e.waitUntil(clients.claim());});
 self.addEventListener('fetch',function(e){var r=e.request;
  if(r.method!=='GET'||r.url.indexOf('supabase.co')>0)return;
- e.respondWith(fetch(r).then(function(x){var c=x.clone();caches.open('costeo').then(function(k){k.put(r,c);});return x;}).catch(function(){return caches.match(r);}));});
+ e.respondWith(new Promise(function(res){var done=false;function fin(x){if(!done){done=true;res(x);}}
+  var t=setTimeout(function(){caches.match(r).then(function(m){if(m)fin(m);});},3000);
+  fetch(r).then(function(x){clearTimeout(t);var c=x.clone();caches.open('costeo').then(function(k){k.put(r,c);});fin(x);})
+  .catch(function(){clearTimeout(t);caches.match(r).then(function(m){fin(m||Response.error());});});}));});
