@@ -249,7 +249,7 @@ sr.addEventListener('click',function(e){
  else if(t.dataset.go){S.sel=t.dataset.go;draw();window.scrollTo(0,0);}
  else if(t.dataset.fil){S.fil=t.dataset.fil;redrawSide();}
  else if(t.dataset.back){S.sel=null;draw();}
- else if(t.dataset.new){var n=prompt('Número o arete del animal nuevo:');if(n==null)return;n=n.trim();if(!n)return;if(A.some(function(a){return String(a.n)===n;})){alert('Ya existe el animal #'+n);return;}var a={id:uid(),n:n,sexo:'H',estado:'activo',origen:'finca',ev:[]};if(S.mode==='cl')a.grupo='cl';A.push(a);save();S.sel=a.id;S.fil='activo';draw();}
+ else if(t.dataset.new){window.__ask('Número o arete del animal nuevo:','',function(n){if(A.some(function(a){return String(a.n)===n;})){alert('Ya existe el animal #'+n);return;}var a={id:uid(),n:n,sexo:'H',estado:'activo',origen:'finca',ev:[]};if(S.mode==='cl')a.grupo='cl';A.push(a);save();S.sel=a.id;S.fil='activo';draw();});}
  else if(t.dataset.imp){pendientes().forEach(function(p){A.push({id:uid(),n:p.n,sexo:p.s==='M'?'M':'H',estado:'activo',origen:'finca',ev:[]});});save();draw();}
  else if(t.dataset.del){var a=find(S.sel);if(a&&confirm('¿Eliminar el animal #'+a.n+' y toda su hoja de vida? Quedará en la Papelera por si te equivocas.')){A=A.filter(function(x){return x.id!==a.id;});S.sel=null;save();draw();}}
  else if(t.dataset.rm){var a2=find(S.sel);if(a2&&confirm('¿Eliminar este evento?')){var xe2=a2.ev.filter(function(x){return x.id===t.dataset.rm;})[0];if(xe2&&window.__inv&&window.__inv.onRm)window.__inv.onRm(xe2);a2.ev=a2.ev.filter(function(x){return x.id!==t.dataset.rm;});save();draw();}}
@@ -260,7 +260,8 @@ sr.addEventListener('change',function(e){
  var k=t.dataset&&t.dataset.f,a=find(S.sel);if(!k||!a)return;
  if(k==='n'){var v=t.value.trim();if(!v||A.some(function(x){return x.id!==a.id&&String(x.n)===v;})){alert(v?'Ya existe el animal #'+v:'El número no puede quedar vacío');t.value=a.n;return;}a.n=v;}
  else{a[k]=t.value;if(k==='grupo'&&(a.grupo==='cl')!==(S.mode==='cl')){S.sel=null;S.msg='#'+a.n+' pasó a '+(a.grupo==='cl'?'Cría y levante':'Animales adultos')+'.';}}
- save();if(k==='sexo'||k==='fnac'||k==='estado'||k==='grupo'||k==='n'||k==='nombre'||k==='raza')draw();});
+ save();if(k==='sexo'||k==='fnac'||k==='estado'||k==='grupo'||k==='n'||k==='nombre'||k==='raza'){var FQ='input,select,textarea,button,[tabindex]',fl=[].slice.call(sr.querySelectorAll(FQ)),ix=fl.indexOf(t),dr=tabDir,had=sr.activeElement===t;draw();if(ix>=0&&S.sel&&(dr||had)){var tid=t.id;setTimeout(function(){var f2=[].slice.call(sr.querySelectorAll(FQ)),cur=tid?sr.getElementById(tid):null,j=cur?f2.indexOf(cur):ix,nx=f2[j+dr];if(nx)nx.focus();},0);}}});
+var tabDir=0;sr.addEventListener('keydown',function(e){tabDir=e.key==='Tab'?(e.shiftKey?-1:1):0;},true);sr.addEventListener('pointerdown',function(){tabDir=0;},true);
 sr.addEventListener('submit',function(e){
  e.preventDefault();var a=find(S.sel),f=e.target;if(!a)return;if(f.getAttribute('id')==='gf'){var q=function(n){return f.elements[n]?String(f.elements[n].value).trim():'';},g2={f:q('f'),lab:q('lab'),id:q('muestra'),raza:q('raza'),cons:q('cons'),hap:q('hap'),ind:q('ind'),car:q('car'),nota:q('nota')};if(!Object.keys(g2).some(function(k){return g2[k];})){alert('Completa al menos un dato del análisis.');return;}a.gen=g2;S.gen=null;save();S.msg='Análisis genómico guardado.';draw();return;}if(f.id!=='evf')return;
  var g=function(n){return f.elements[n]?String(f.elements[n].value).trim():'';},ev={id:uid(),t:S.tipo,f:g('f'),x:g('x'),d:g('d')};
