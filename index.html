@@ -8,6 +8,7 @@
 <meta name="theme-color" content="#10291d">
 <meta property="og:title" content="Costeo ganadero">
 <meta property="og:description" content="El costo real de cada litro y cada kilo de tu finca. Hoja de vida por animal, cría y levante, funciona sin internet.">
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap" rel="stylesheet">
@@ -1097,7 +1098,7 @@ window.__dl=async function(){
 
   var vS=sheet('vT',VR,VC,[{h:'Total',w:110,f:function(r){return money(r.l*r.p);}}],vSave,function(){vRender();aS.build();aRender();render();});
   var aS=sheet('aT',AN,AC,[{h:'Dep. mensual',w:106,f:function(r){return money(aDep(r).m);}},{h:'Valor en libros',w:116,f:function(r){return money(aDep(r).lib);}}],aSave,function(){aRender();render();});
-  function today(){return new Date().toISOString().slice(0,10);}
+  function today(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);}window.__ymd=today;
   function focusLast(id){var q=document.querySelectorAll('#'+id+' tbody tr:last-child input');if(q.length)q[0].focus();}
   document.getElementById('vAdd').addEventListener('click',function(){var l=VR[VR.length-1];VR.push({f:l&&l.f?l.f:today(),a:'',c:l?l.c:'Ternero macho',l:0,p:l?l.p:0});vSave();vS.build();vRender();focusLast('vT');});
   document.getElementById('aAdd').addEventListener('click',function(){var l=AN[AN.length-1];AN.push({a:'',c:l?l.c:'Vaca',f:l&&l.f?l.f:today(),v:l?l.v:0,d:l?l.d:0,y:l?l.y:5});aSave();aS.build();aRender();render();focusLast('aT');});
@@ -1357,7 +1358,7 @@ function pBuild(){
   tr.querySelector('.p').addEventListener('change',function(e){r.p=num(e.target.value);pSave();pRender();});
   tr.querySelector('.rm').addEventListener('click',function(){PR.splice(i,1);pSave();pBuild();});});
  pRender();}
-document.getElementById('pAdd').addEventListener('click',function(){var l=PR[PR.length-1];PR.push({a:'',s:l?l.s:'M',f:l&&l.f?l.f:new Date().toISOString().slice(0,10),p:0});pSave();pBuild();var q=document.querySelectorAll('#pT .a');q[q.length-1].focus();});
+document.getElementById('pAdd').addEventListener('click',function(){var l=PR[PR.length-1];PR.push({a:'',s:l?l.s:'M',f:l&&l.f?l.f:__ymd(),p:0});pSave();pBuild();var q=document.querySelectorAll('#pT .a');q[q.length-1].focus();});
 document.getElementById('pSort').addEventListener('click',function(){PR.sort(function(x,y){var c=x.a.localeCompare(y.a,'es',{numeric:true});return c||(x.f<y.f?-1:x.f>y.f?1:0);});pSave();pBuild();});
 document.getElementById('pApply').addEventListener('click',function(){var d=derive(),ch=[];
  [['cria','gc','cría'],['lm','gmS','machos'],['lh','ghS','hembras']].forEach(function(x){var g=g1(d.st[x[0]]);if(isFinite(g)&&g>0){S[x[1]]=Math.round(g);ch.push(x[2]+' '+nf0.format(Math.round(g))+' g/día');}});
@@ -1376,14 +1377,14 @@ pBuild();
 buildInputs();buildDebts();render();onScroll();
 })(window.__dT);
 </script>
-<script src="animales.js?v=13"></script>
+<script src="animales.js?v=14"></script>
 <script src="wood.js?v=5"></script>
 <script src="crias.js?v=12"></script>
 <script src="genpdf.js?v=1"></script>
 <script src="traslados.js?v=4"></script>
-<script src="menu.js?v=9"></script>
+<script src="menu.js?v=10"></script>
 <script src="papelera.js?v=2"></script>
-<script src="resumen.js?v=2"></script>
+<script src="resumen.js?v=3"></script>
 <script src="inventario.js?v=3"></script>
 </body>
 </html>
