@@ -27,7 +27,7 @@ function info(a,T){
  ev.forEach(function(e){var d=dn(e.f);if(e.t==='parto')lp=d;if(e.t==='leche'&&+e.del>0)ds=d-(+e.del)+1;});
  var s=isNaN(lp)?ds:(isNaN(ds)?lp:Math.max(lp,ds));
  ev.forEach(function(e){var d=dn(e.f);if(isNaN(s)||isNaN(d)||d<s)return;var t=d-s+1;
-  if(e.t==='leche'&&+e.x>0&&t>=3)ctr.push({t:t,y:+e.x,f:e.f});
+  if(e.t==='leche'&&!e.tur&&+e.x>0&&t>=3)ctr.push({t:t,y:+e.x,f:e.f});
   else if(e.t==='seca')dry=d;
   else if(e.t==='insem')mk.push({t:t,k:'i',n:'Inseminación '+(e.x||'')});
   else if(e.t==='salud')mk.push({t:t,k:'s',n:e.x||'Salud',f:e.f});});
