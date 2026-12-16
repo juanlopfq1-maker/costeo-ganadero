@@ -27,7 +27,7 @@ function info(a,T){
  ev.forEach(function(e){var d=dn(e.f);if(e.t==='parto')lp=d;if(e.t==='leche'&&+e.del>0)ds=d-(+e.del)+1;});
  var s=isNaN(lp)?ds:(isNaN(ds)?lp:Math.max(lp,ds));
  ev.forEach(function(e){var d=dn(e.f);if(isNaN(s)||isNaN(d)||d<s)return;var t=d-s+1;
-  if(e.t==='leche'&&!e.tur&&+e.x>0&&t>=3)ctr.push({t:t,y:+e.x,f:e.f});
+  if(e.t==='leche'&&+e.x>0&&t>=3)ctr.push({t:t,y:+e.x*(e.tur?2:1),f:e.f});
   else if(e.t==='seca')dry=d;
   else if(e.t==='insem')mk.push({t:t,k:'i',n:'Inseminación '+(e.x||'')});
   else if(e.t==='salud')mk.push({t:t,k:'s',n:e.x||'Salud',f:e.f});});
@@ -92,7 +92,7 @@ function cowCard(x,T){
  if(x.src==='fit')x.mk.forEach(function(m){if(m.k!=='s')return;var nx=x.ctr.filter(function(k){return k.t>m.t&&k.t-m.t<=14;})[0];if(nx){var r=nx.y/W(p,nx.t);if(r<0.85)ins.push('Tras «'+m.n+'» ('+m.f.split('-').reverse().join('/')+') el control del '+nx.f.split('-').reverse().join('/')+' quedó '+Math.round((1-r)*100)+'% por debajo de la curva.');}});
  ins.forEach(function(t){c+='<p class="wn">'+esc(t)+'</p>';});
  return c+quick(x)+'</div>';}
-function quick(x){var d=new Date();return '<form id="wqf" class="wq"><div><label for="wqf_f">Fecha del control</label><input id="wqf_f" name="f" type="date" value="'+d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'" required></div><div><label for="wqf_x">Litros del día</label><input id="wqf_x" name="x" type="number" step="0.1" min="0.1" required></div><div><label for="wqf_d">Días en leche (opcional)</label><input id="wqf_d" name="del" type="number" min="1" max="500" placeholder="si no hay parto"></div><button class="btn pri" type="submit">Agregar control</button></form>';}
+function quick(x){var d=new Date();return '<form id="wqf" class="wq"><div><label for="wqf_f">Fecha del control</label><input id="wqf_f" name="f" type="date" value="'+d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'" required></div><div><label for="wqf_t">¿Qué pesaste?</label><select id="wqf_t" name="tur"><option value="">Todo el día</option><option value="mañana">Solo la mañana (×2)</option><option value="tarde">Solo la tarde (×2)</option></select></div><div><label for="wqf_x">Litros pesados</label><input id="wqf_x" name="x" type="number" step="0.1" min="0.1" required></div><div><label for="wqf_d">Días en leche (opcional)</label><input id="wqf_d" name="del" type="number" min="1" max="500" placeholder="si no hay parto"></div><button class="btn pri" type="submit">Agregar control</button></form>';}
 
 function herdCard(B){
  var T=B.T,L=B.L,c='<div class="card" id="wh"><h2>Proyección de leche del hato</h2>';
@@ -127,7 +127,7 @@ window.__hw=function(sr,A,S){
   if(e.target.id!=='wqf')return;e.preventDefault();e.stopPropagation();
   var f=e.target,id=last.S&&last.S.sel;if(!id)return;
   try{var j=JSON.parse(localStorage.getItem('hojas_vida_v1'))||[],a=j.filter(function(q){return q.id===id;})[0];if(!a)return;
-   a.ev=a.ev||[];var ev0={id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),t:'leche',f:f.elements.f.value,x:String(f.elements.x.value).trim(),d:''};var dl=+f.elements.del.value;if(dl>0)ev0.del=dl;a.ev.push(ev0);
+   a.ev=a.ev||[];var ev0={id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),t:'leche',f:f.elements.f.value,x:String(f.elements.x.value).trim(),d:''};var dl=+f.elements.del.value;if(dl>0)ev0.del=dl;if(f.elements.tur.value)ev0.tur=f.elements.tur.value;a.ev.push(ev0);
    localStorage.setItem('hojas_vida_v1',JSON.stringify(j));window.dispatchEvent(new Event('storage'));}catch(err){}
  },true);sr.addEventListener('change',function(e){if(e.target.id==='wcomp'){comp=e.target.checked;if(window.__hv)window.__hv.draw();}});}
 };
