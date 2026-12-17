@@ -1155,7 +1155,7 @@ var AU={};
   function refreshAuto(){AU=autoSrc();Object.keys(AU).forEach(function(k){S[k]=AU[k].v;});S.lVaca=S.prod>0?S.litTot/S.prod:0;if(Object.keys(AU).length)save();}
   var nLb=window.document.getElementById('nL');if(nLb)nLb.addEventListener('click',function(){refreshAuto();buildInputs();render();});
     var TB=[['tC','vC'],['tV','vV']];
-  function tab(k){if(k==='tV'){vS.build();vRender();}TB.forEach(function(x){var on=x[0]===k,b=document.getElementById(x[0]);document.getElementById(x[1]).hidden=!on;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);});window.scrollTo(0,0);onScroll();}
+  function tab(k){if(k==='tV'){vS.build();vRender();}if(k==='tC'){refreshAuto();buildInputs();render();}TB.forEach(function(x){var on=x[0]===k,b=document.getElementById(x[0]);document.getElementById(x[1]).hidden=!on;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);});window.scrollTo(0,0);onScroll();}
   TB.forEach(function(x){document.getElementById(x[0]).addEventListener('click',function(){tab(x[0]);});});
 
   vS.build();vRender();
@@ -1415,7 +1415,7 @@ pBuild();
 buildInputs();buildDebts();render();onScroll();
 })(window.__dT);
 </script>
-<script src="animales.js?v=20"></script>
+<script src="animales.js?v=21"></script>
 <script src="wood.js?v=10"></script>
 <script src="crias.js?v=12"></script>
 <script src="genpdf.js?v=1"></script>
