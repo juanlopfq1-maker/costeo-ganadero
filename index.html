@@ -81,11 +81,11 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Archivo",system
 #syncToast{position:fixed;left:50%;transform:translateX(-50%);bottom:84px;z-index:120;background:var(--ink);color:var(--bg);padding:9px 14px;border-radius:10px;font-size:.88rem;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90vw;text-align:center}
 #syncToast.show{opacity:1}
 </style>
-<script src="fincas.js?v=6"></script>
+<script src="fincas.js?v=7"></script>
 <script>
 // Cuenta y sincronización: localStorage <-> Supabase. Lo local manda (funciona sin internet); gana el cambio más reciente.
 (function(){
-var K=['costeo_lecheria_v1','costeo_ternos_v1','ventas_animales_v1','animales_dep_v1','pesajes_ternos_v1','hojas_vida_v1','crias_cfg_v1','inventario_v1'],W='pesajes_ternos_v1';
+var K=['costeo_lecheria_v1','costeo_ternos_v1','ventas_animales_v1','animales_dep_v1','pesajes_ternos_v1','hojas_vida_v1','crias_cfg_v1','inventario_v1','finca_perfil_v1'],W='pesajes_ternos_v1';
 var ls=localStorage,rawSet=Storage.prototype.setItem,dirty={},sb,fid,rol,sess,timer,busy=false,gate,land,chip,dlg,toastEl,step='in',dmsg='',dmsgOk=false,tt;
 function $(s,r){return (r||document).querySelector(s);}
 function keys(){return rol==='trabajador'?[W]:K;}
@@ -154,7 +154,7 @@ function drawGate(m,ok){var em=ls.getItem('sync_email')||'',h='',up=step==='up';
  }else if(step==='newpass'){
   h='<h2>Clave nueva</h2><p class="gs">Escribe la clave nueva para tu cuenta.</p><form id="gF" novalidate><label for="gP">Clave nueva (mínimo 6)</label><input id="gP" type="password" autocomplete="new-password"><p id="gM" class="gm" role="alert"></p><button class="pri" id="gGo" type="submit">Guardar clave</button></form>';
  }else if(step==='finca'){
-  h='<h2>Aún no tienes una finca</h2><p class="gs">Si eres el dueño, créala ahora. Si eres trabajador, pídele al dueño que te agregue con el correo <b id="gWho"></b> y toca Reintentar.</p><p id="gM" class="gm" role="alert"></p><button class="pri" id="gMk" type="button">Crear mi finca</button><button class="sec" id="gRe" type="button">Reintentar</button><button class="lnk" id="gOut" type="button">Cerrar sesión</button>';
+  h='<h2>Registra tu finca</h2><p class="gs">Cuéntanos dónde queda y cómo es. Solo el nombre es obligatorio y podrás cambiar todo después.</p><div id="pfw" style="max-height:46vh;overflow:auto;padding-right:2px">'+window.__fz.perfilForm({})+'</div><p id="gM" class="gm" role="alert"></p><button class="pri" id="gMk" type="button">Crear mi finca</button><p class="gs" style="margin-top:12px">¿Eres trabajador? Pídele al dueño que te agregue con el correo <b id="gWho"></b> y toca Reintentar.</p><button class="sec" id="gRe" type="button">Reintentar</button><button class="lnk" id="gOut" type="button">Cerrar sesión</button>';
  }
  gate.innerHTML='<div class="gw">'+HERO+'<div class="gc" role="dialog" aria-modal="true" aria-label="Cuenta">'+h+'</div></div>';
  var w=$('#gWho',gate);if(w)w.textContent=step==='check'?(gate._em||''):em;
@@ -167,7 +167,7 @@ function bindGate(){
  on('gForgot',function(){keepEm();showGate('forgot');});on('gBack',function(){showGate('in');});
  on('gSee',function(){var p=$('#gP',gate),v=p.type==='password';p.type=v?'text':'password';$('#gSee',gate).textContent=v?'Ocultar':'Ver';});
  on('gGuest',function(){rawSet.call(ls,'sync_guest','1');hideGate();ui();toast('Modo sin cuenta: tus datos quedan solo en este dispositivo.');});
- on('gMk',async function(){var b=$('#gMk',gate);b.disabled=true;var c=await sb.rpc('crear_finca',{nombre:window.__fz?window.__fz.name():'Finca Triángulo'});if(c.error){b.disabled=false;msgSet(err(c.error));return;}await connect();});
+ on('gMk',async function(){var b=$('#gMk',gate),P=window.__fz.perfilRead(gate);if(!P.n){msgSet('Escribe el nombre de tu finca.');var ne=$('#pf_n',gate);if(ne)ne.focus();return;}window.__fz.rename(P.n);window.__fz.setPerfil(P);b.disabled=true;var c=await sb.rpc('crear_finca',{nombre:P.n});if(c.error){b.disabled=false;msgSet(err(c.error));return;}await connect();});
  on('gRe',function(){connect();});
  on('gOut',async function(){await sb.auth.signOut();sess=null;showGate('in');});
  var f=$('#gF',gate);if(f)f.onsubmit=submitGate;}
@@ -1420,7 +1420,7 @@ buildInputs();buildDebts();render();onScroll();
 <script src="crias.js?v=12"></script>
 <script src="genpdf.js?v=1"></script>
 <script src="traslados.js?v=4"></script>
-<script src="menu.js?v=11"></script>
+<script src="menu.js?v=12"></script>
 <script src="papelera.js?v=3"></script>
 <script src="resumen.js?v=7"></script>
 <script src="inventario.js?v=7"></script>
