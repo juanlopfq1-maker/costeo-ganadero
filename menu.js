@@ -51,12 +51,12 @@ sync();
 })();
 
 /* UX: cuadro de texto propio (reemplaza prompt) + aviso de valores de ejemplo */
-window.__ask=function(msg,def,ok){var o=document.createElement('div');o.style.cssText='position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px';
- var f=document.createElement('form');f.setAttribute('role','dialog');f.setAttribute('aria-modal','true');f.style.cssText='background:var(--card,#173a29);color:var(--ink,#eef3ee);border:1px solid var(--line,#2f5a42);border-radius:14px;padding:18px;max-width:380px;width:100%;font-family:inherit';
+window.__ask=function(msg,def,ok){var bk=document.activeElement,o=document.createElement('div');o.style.cssText='position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px';
+ var f=document.createElement('form');f.setAttribute('role','dialog');f.setAttribute('aria-modal','true');f.setAttribute('aria-label',msg);f.style.cssText='background:var(--card,#173a29);color:var(--ink,#eef3ee);border:1px solid var(--line,#2f5a42);border-radius:14px;padding:18px;max-width:380px;width:100%;font-family:inherit';
  var l=document.createElement('label');l.textContent=msg;l.style.cssText='display:block;margin-bottom:10px;font-weight:600';var i=document.createElement('input');i.value=def||'';i.style.cssText='width:100%;box-sizing:border-box;padding:12px;font:inherit;font-size:16px;border-radius:10px;border:1px solid var(--line,#2f5a42);background:var(--bg,#10291d);color:inherit';i.setAttribute('aria-label',msg);
  var b=document.createElement('div');b.style.cssText='display:flex;gap:8px;justify-content:flex-end;margin-top:14px';b.innerHTML='<button type="button" data-x style="padding:10px 14px;font:inherit;border-radius:10px;cursor:pointer">Cancelar</button><button style="padding:10px 14px;font:inherit;border-radius:10px;cursor:pointer;font-weight:700">Aceptar</button>';
  f.appendChild(l);f.appendChild(i);f.appendChild(b);o.appendChild(f);document.body.appendChild(o);i.focus();i.select();
- function close(){o.remove();}
+ function close(){o.remove();if(bk&&bk.focus)try{bk.focus();}catch(e){}}
  f.addEventListener('submit',function(e){e.preventDefault();var v=i.value.trim();close();if(v)ok(v);});
  b.querySelector('[data-x]').onclick=close;o.addEventListener('mousedown',function(e){if(e.target===o)close();});o.addEventListener('keydown',function(e){if(e.key==='Escape')close();});};
 [['hL','costeo_lecheria_v1'],['hT','costeo_ternos_v1']].forEach(function(x){try{var h=document.getElementById(x[0]),r=h&&h.shadowRoot;if(!r||localStorage.getItem(x[1])!==null)return;
