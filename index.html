@@ -1004,8 +1004,9 @@ window.__dl=async function(){
       g.f.forEach(function(f){
         var row = document.createElement('div'); row.className = 'row';
         var id = 'f_'+f[0];
-        row.innerHTML = '<label for="'+id+'">'+f[1]+(f[4]?'<small>'+f[4]+'</small>':'')+'</label>'+
-          '<div class="fld"><input id="'+id+'" type="number" inputmode="decimal" step="'+f[3]+'" min="0" value="'+S[f[0]]+'">'+
+        var au=AU[f[0]];
+        row.innerHTML = '<label for="'+id+'">'+f[1]+(f[4]?'<small>'+f[4]+'</small>':'')+(au?'<small style="color:#3aa66b">🔒 Automático · '+au.s+'</small>':'')+'</label>'+
+          '<div class="fld"><input id="'+id+'" type="number" inputmode="decimal" step="'+f[3]+'" min="0" value="'+S[f[0]]+'"'+(au?' readonly aria-readonly="true" style="opacity:.8;border-style:dashed"':'')+'>'+
           '<span class="u">'+f[2]+'</span></div>';
         sec.appendChild(row);
         if(f[0]==='litTot'){ var ar = document.createElement('div'); ar.className='row'; ar.innerHTML = '<label for="avgVaca">Promedio por vaca en producción<small>Se calcula solo</small></label><div class="fld"><output id="avgVaca" style="flex:1;text-align:right;display:block;font-weight:700;padding:11px 12px"></output><span class="u">L/vaca/día</span></div>'; sec.appendChild(ar); avgVaca(); }
@@ -1036,7 +1037,7 @@ window.__dl=async function(){
     document.getElementById('inclDep').checked = true;
     document.getElementById('inclFin').checked = true;
     document.getElementById('inclOwn').checked = true;
-    buildInputs(); buildDebts(); render();
+    refreshAuto();buildInputs(); buildDebts(); render();
   });
 
   // barra fija: aparece cuando el resultado grande sale de pantalla
@@ -1117,12 +1118,48 @@ window.__dl=async function(){
   document.getElementById('vXa').addEventListener('click',function(){var m=hv(),x=xInfo();x.falta.forEach(function(k){var a=m[k],w=pw(a,a.fest);VR.push({f:a.fest||today(),a:k,c:tipoDe(a)||'Vaca de descarte',l:w?w.p:0,p:0});});vSave();vS.build();vRender();document.getElementById('vMsg').textContent='Se agregaron '+x.falta.length+' venta(s). Completa peso y precio.';});
   document.getElementById('vXm').addEventListener('click',function(){var H=window.__hv,m=document.getElementById('vMsg');if(!H||!H.A){m.textContent='Abre primero la sección Animales.';return;}var x=xInfo(),n=0;H.A().forEach(function(a){var k=String(a.n).trim();if(x.act.indexOf(k)>=0){a.estado='vendido';a.fest=x.reg[k].f||a.fest||'';n++;}});H.save();try{H.draw();}catch(e){}vRender();m.textContent='Se marcaron '+n+' animal(es) como vendidos en su hoja de vida.';});
 
-  var TB=[['tC','vC'],['tV','vV']];
+var AU={};
+  function autoSrc(){
+    var o={},m=hv(),T=Date.now(),D=864e5,d30=new Date(T-30*D).toISOString().slice(0,10),r1=function(x){return Math.round(x*10)/10;};
+    var arr=Object.keys(m).map(function(k){return m[k];}).filter(function(a){return (a.estado||'activo')==='activo';});
+    function last(a,t){var b='';(a.ev||[]).forEach(function(e){if(e.t===t&&e.f&&e.f>b)b=e.f;});return b;}
+    function mes(a){var t=Date.parse(a.fnac);return isNaN(t)?NaN:(T-t)/(30.4*D);}
+    function isNov(a){if(a.sexo==='M'||last(a,'parto'))return false;var x=mes(a);return a.grupo==='cl'?x>=15:(x<30);}
+    var nov=arr.filter(isNov),vac=arr.filter(function(a){return a.grupo!=='cl'&&a.sexo!=='M'&&!isNov(a);});
+    var ter=arr.filter(function(a){return a.grupo==='cl'&&!isNov(a);}),ord=[],lit=0,hayL=false,S0='hojas de vida';
+    vac.forEach(function(a){var lp=last(a,'parto'),ls=last(a,'seca'),lc='',v=0;
+      (a.ev||[]).forEach(function(e){if(e.t==='leche'&&e.f>=d30&&e.f>=lc&&parseFloat(e.x)>0){lc=e.f;v=parseFloat(e.x)*(e.tur?2:1);}});
+      var sec=ls&&(!lp||ls>=lp)&&!(lc&&lc>ls);
+      if(!sec&&(lp||lc)){ord.push(a);if(lc){lit+=v;hayL=true;}}});
+    if(vac.length){o.vacas={v:vac.length,s:S0};o.prod={v:ord.length,s:S0+' (paridas sin secar)'};}
+    if(hayL)o.litTot={v:r1(lit),s:'última pesada de cada vaca, 30 días'};
+    if(arr.length){o.novillas={v:nov.length,s:S0};o.terneras={v:ter.length,s:S0};}
+    if(vac.length+nov.length){o.nAn={v:vac.length+nov.length,s:S0};
+      var vl=vac.concat(nov).map(function(a){return parseFloat(a.valor);}).filter(function(x){return x>0;});
+      if(vl.length)o.valAn={v:Math.round(vl.reduce(function(a,b){return a+b;},0)/vl.length),s:'valor en la hoja de vida'};}
+    var v=vStats();
+    if(v['Ternero macho'].n){o.nTM={v:v['Ternero macho'].n,s:'ventas 12 meses'};o.pTM={v:Math.round(v['Ternero macho'].t/v['Ternero macho'].n),s:'ventas 12 meses'};}
+    if(v['Ternera'].n){o.nTH={v:v['Ternera'].n,s:'ventas 12 meses'};o.pTH={v:Math.round(v['Ternera'].t/v['Ternera'].n),s:'ventas 12 meses'};}
+    if(v['Vaca de descarte'].n){o.nDes={v:v['Vaca de descarte'].n,s:'ventas 12 meses'};o.salvAn={v:Math.round(v['Vaca de descarte'].t/v['Vaca de descarte'].n),s:'ventas de descarte'};}
+    else{var sl=vac.concat(nov).map(function(a){return parseFloat(a.salv);}).filter(function(x){return x>0;});
+      if(sl.length)o.salvAn={v:Math.round(sl.reduce(function(a,b){return a+b;},0)/sl.length),s:'valor en la hoja de vida'};}
+    var I=[];try{I=JSON.parse(localStorage.getItem('inventario_v1'))||[];}catch(e){}
+    var it={};I.forEach(function(r){if(r&&r.id&&r.tp!=='mov')it[r.id]=r;});
+    function uso(tp){var q=0,c=0,n=0,kg=0,ok=true;I.forEach(function(x){if(!x||x.tp!=='mov'||(x.k!=='uso'&&x.k!=='servicio')||!(+x.q<0))return;var r=it[x.it];if(!r||r.tp!==tp)return;n++;
+      if(x.f>=d30){var u=-x.q;q+=u;c+=u*(+x.c||0);var w=String(r.u||'').toLowerCase()==='kg'?1:+r.kgu;if(w>0)kg+=u*w;else ok=false;}});return {n:n,q:q,c:c,kg:kg,ok:ok};}
+    var g=uso('toro'),md=uso('med'),cc=uso('conc');
+    if(g.n)o.gen={v:Math.round(g.c),s:'pajillas usadas, 30 días'};
+    if(md.n)o.med={v:Math.round(md.c),s:'medicamentos usados, 30 días'};
+    if(cc.n&&cc.ok&&cc.kg>0&&ord.length){o.kgConc={v:Math.round(cc.kg/30/ord.length*100)/100,s:'inventario, 30 días'};o.precioKg={v:Math.round(cc.c/cc.kg),s:'inventario'};}
+    return o;}
+  function refreshAuto(){AU=autoSrc();Object.keys(AU).forEach(function(k){S[k]=AU[k].v;});S.lVaca=S.prod>0?S.litTot/S.prod:0;if(Object.keys(AU).length)save();}
+  var nLb=window.document.getElementById('nL');if(nLb)nLb.addEventListener('click',function(){refreshAuto();buildInputs();render();});
+    var TB=[['tC','vC'],['tV','vV']];
   function tab(k){if(k==='tV'){vS.build();vRender();}TB.forEach(function(x){var on=x[0]===k,b=document.getElementById(x[0]);document.getElementById(x[1]).hidden=!on;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);});window.scrollTo(0,0);onScroll();}
   TB.forEach(function(x){document.getElementById(x[0]).addEventListener('click',function(){tab(x[0]);});});
 
   vS.build();vRender();
-  buildInputs(); buildDebts(); render(); onScroll();
+  refreshAuto();buildInputs(); buildDebts(); render(); onScroll();
 })(window.__dL);
 </script>
 <script>
@@ -1378,7 +1415,7 @@ pBuild();
 buildInputs();buildDebts();render();onScroll();
 })(window.__dT);
 </script>
-<script src="animales.js?v=19"></script>
+<script src="animales.js?v=20"></script>
 <script src="wood.js?v=10"></script>
 <script src="crias.js?v=12"></script>
 <script src="genpdf.js?v=1"></script>
@@ -1386,6 +1423,6 @@ buildInputs();buildDebts();render();onScroll();
 <script src="menu.js?v=11"></script>
 <script src="papelera.js?v=3"></script>
 <script src="resumen.js?v=7"></script>
-<script src="inventario.js?v=6"></script>
+<script src="inventario.js?v=7"></script>
 </body>
 </html>
