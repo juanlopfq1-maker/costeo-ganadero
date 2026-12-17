@@ -45,6 +45,8 @@ function draw(){var dd=new Date(),now=Date.UTC(dd.getFullYear(),dd.getMonth(),dd
  var ot=Object.keys(otros).map(function(k){return otros[k]+' '+k;}).join(' · ');
  h+='<div class="rc"><h2>Para revisar</h2><ul class="ru">'+(abi.length?'<li><b>'+abi.length+'</b> vaca(s) con más de 100 días abiertas y sin preñez confirmada: '+abi.slice(0,8).map(function(p){return '#'+esc(p.a)+' ('+esc(p.fn)+', '+p.d+' d)';}).join(', ')+(abi.length>8?'…':'')+'</li>':'<li>Ninguna vaca pasa de 100 días abiertos.</li>')+
   (sinF?'<li><b>'+sinF+'</b> animal(es) sin fecha de nacimiento: no se pueden clasificar bien las crías.</li>':'')+(ot?'<li>Fuera del conteo activo: '+esc(ot)+'.</li>':'')+'</ul></div>';
+ var iv='';try{iv=window.__inv&&window.__inv.all?window.__inv.all():'';}catch(e){}
+ h+='<h1 style="margin-top:22px">Inventario general</h1><p class="sub">Pajillas, concentrado, medicamentos e insumos de todas las fincas.</p>'+(iv||'<p class="rs">El inventario no está disponible.</p>');
  host.innerHTML=h;}
 host.addEventListener('click',function(e){var b=e.target.closest('[data-go]');if(b)fz.go(b.dataset.go);});
 var g=document.createElement('div');g.className='mg';g.innerHTML='<div class="mh">General</div>';
