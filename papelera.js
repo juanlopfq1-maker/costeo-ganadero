@@ -52,7 +52,7 @@ function draw(){var old=document.getElementById('ppM');if(old)old.remove();var L
  o.addEventListener('click',function(ev){var b=ev.target.closest('button');if(ev.target===o||(b&&b.dataset.c)){o.remove();return;}if(!b)return;if(b.dataset.r){var x=load().filter(function(z){return z.id===b.dataset.r;})[0];if(x&&restore(x)!==false){if(document.getElementById('ppM'))draw();}}else if(b.dataset.e){if(confirm('¿Vaciar la papelera? Esto ya no se puede deshacer.')){store([]);draw();cnt();}}});
  o.addEventListener('keydown',function(ev){if(ev.key==='Escape')o.remove();});document.body.appendChild(o);var x=document.getElementById('ppX');if(x)x.focus();}
 var pb;function cnt(){if(pb)pb.textContent='Papelera ('+load().length+')';}
-function delFinca(){if(fz.isDef()){alert('La finca principal no se puede eliminar. Puedes renombrarla o borrar sus animales uno a uno.');return;}
+function delFinca(){if(fz.list().length<2){alert('No puedes eliminar tu única finca. Crea otra primero.');return;}
  var id=fz.act(),n=fz.name();if(!confirm('¿Eliminar la finca "'+n+'" con todos sus animales y datos de este dispositivo?\n\nQueda en la Papelera para restaurarla. Los datos que ya estén en la nube no se borran.'))return;
  var e={id:uid(),ts:Date.now(),fid:id,key:'',kind:'finca',meta:fz.list().filter(function(f){return f.id===id;})[0],data:fz.snap(id),label:'Finca "'+n+'" completa'};
  var L=load();L.push(e);try{store(L);}catch(x){alert('No hay espacio para guardarla en la Papelera, por eso no se eliminó.');return;}
