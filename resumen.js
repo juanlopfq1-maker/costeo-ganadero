@@ -11,7 +11,7 @@ function last(ev,types,re){var m=null;(ev||[]).forEach(function(e){if(types.inde
 function fd(x){return new Date(x).toLocaleDateString('es-CO',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});}
 var CAT=[['ord','En ordeño','#3aa66b'],['sec','Secas','#e2ae55'],['nov','Novillas y levante','#5b8fd6'],['cri','Crías','#4cb5b0'],['mac','Machos','#9b7fd1']];
 function analyse(id,now){
- var A=J(id,'hojas_vida_v1')||[],cfg=J(id,'crias_cfg_v1')||{},ds=(+cfg.destete>0?+cfg.destete:91),o={c:{ord:0,sec:0,nov:0,cri:0,mac:0},tot:0,pre:0,otros:{},prox:[],abi:[],sinF:0};
+ var A=J(id,'hojas_vida_v1')||[],cfg=J(id,'crias_cfg_v1')||{},ds=(+cfg.destete>0?+cfg.destete:210),o={c:{ord:0,sec:0,nov:0,cri:0,mac:0},tot:0,pre:0,otros:{},prox:[],abi:[],sinF:0};
  if(!Array.isArray(A))A=[];
  A.forEach(function(a){var es=a.estado||'activo';if(es!=='activo'){o.otros[es]=(o.otros[es]||0)+1;return;}
   o.tot++;var fn=t(a.fnac);if(fn==null)o.sinF++;
