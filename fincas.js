@@ -4,7 +4,7 @@ var P=Storage.prototype,g=P.getItem,s=P.setItem,r=P.removeItem,ls=window.localSt
 var L=[{id:DEF,n:'Finca Triángulo'}];
 try{var x=JSON.parse(g.call(ls,'fincas_v1'));if(Array.isArray(x)&&x.length&&x[0].id===DEF)L=x;}catch(e){}
 var act=g.call(ls,'finca_activa')||DEF;if(!L.some(function(f){return f.id===act;}))act=DEF;
-var base=['costeo_lecheria_v1','costeo_ternos_v1','ventas_animales_v1','animales_dep_v1','pesajes_ternos_v1','hojas_vida_v1','crias_cfg_v1','inventario_v1'],map={};
+var base=['costeo_lecheria_v1','costeo_ternos_v1','ventas_animales_v1','animales_dep_v1','pesajes_ternos_v1','hojas_vida_v1','crias_cfg_v1','inventario_v1','finca_perfil_v1'],map={};
 base.forEach(function(k){map[k]=1;map['ts_'+k]=1;});['sync_fid','sync_rol','sync_last'].forEach(function(k){map[k]=1;});
 function nm(k,id){return (id!==DEF&&map[k])?k+'@'+id:k;}
 P.getItem=function(k){return g.call(this,this===ls?nm(k,act):k);};
@@ -12,7 +12,14 @@ P.setItem=function(k,v){return s.call(this,this===ls?nm(k,act):k,v);};
 P.removeItem=function(k){return r.call(this,this===ls?nm(k,act):k);};
 function save(){s.call(ls,'fincas_v1',JSON.stringify(L));}
 function cur(){return L.filter(function(f){return f.id===act;})[0]||L[0];}
+var PK='finca_perfil_v1',DEP=['Amazonas','Antioquia','Arauca','Atlántico','Bogotá D.C.','Bolívar','Boyacá','Caldas','Caquetá','Casanare','Cauca','Cesar','Chocó','Córdoba','Cundinamarca','Guainía','Guaviare','Huila','La Guajira','Magdalena','Meta','Nariño','Norte de Santander','Putumayo','Quindío','Risaralda','San Andrés','Santander','Sucre','Tolima','Valle del Cauca','Vaupés','Vichada'];
+function ex(t){return String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function pfld(i,l,v,x,w){return '<div style="grid-column:span '+(w||1)+'"><label for="pf_'+i+'" style="display:block;font-size:.8rem;margin:8px 0 3px">'+l+'</label><input id="pf_'+i+'" value="'+ex(v)+'" '+(x||'')+' style="width:100%;box-sizing:border-box"></div>';}
 window.__fz={
+ perfil:function(){try{return JSON.parse(g.call(ls,nm(PK,act)))||{};}catch(e){return {};}},
+ setPerfil:function(p){s.call(ls,nm(PK,act),JSON.stringify(p));},
+ perfilForm:function(v){v=v||{};return '<div style="display:grid;grid-template-columns:1fr 1fr;gap:0 10px">'+pfld('n','Nombre de la finca *',v.n,'maxlength="40" autocomplete="off" placeholder="Ej.: Finca La Esperanza"',2)+pfld('dep','Departamento',v.dep,'list="pf_dl" autocomplete="off"')+'<datalist id="pf_dl">'+DEP.map(function(d){return '<option value="'+d+'">';}).join('')+'</datalist>'+pfld('mun','Municipio',v.mun,'autocomplete="off"')+pfld('ver','Vereda o sector',v.ver,'autocomplete="off"')+pfld('ha','Hectáreas',v.ha,'type="number" min="0" step="0.1" inputmode="decimal"')+'<div><label for="pf_act" style="display:block;font-size:.8rem;margin:8px 0 3px">Actividad principal</label><select id="pf_act" style="width:100%;box-sizing:border-box;height:42px;border-radius:10px;border:1px solid transparent;background:var(--field,#eff1ee);color:inherit;font:inherit;padding:0 10px">'+['','Leche','Doble propósito','Cría y levante','Ceba','Otra'].map(function(o){return '<option'+(v.act===o?' selected':'')+'>'+o+'</option>';}).join('')+'</select></div>'+pfld('an','Animales (aprox.)',v.an,'type="number" min="0" step="1" inputmode="numeric"')+pfld('tel','Teléfono de contacto',v.tel,'type="tel" autocomplete="off"')+pfld('nota','Cómo llegar o notas',v.nota,'maxlength="200" autocomplete="off"',2)+'</div>';},
+ perfilRead:function(r){var o={};['n','dep','mun','ver','ha','act','an','tel','nota'].forEach(function(k){var e=r.querySelector('#pf_'+k);o[k]=e?String(e.value).trim():'';if(!o[k])delete o[k];});return o;},
  list:function(){return L.slice();},act:function(){return act;},name:function(){return cur().n;},isDef:function(){return act===DEF;},
  add:function(n){var id='f'+Date.now().toString(36);L.push({id:id,n:n});save();s.call(ls,'finca_activa',id);try{sessionStorage.setItem('lp_skip','1');}catch(e){}location.reload();},
  rename:function(n){cur().n=n;save();},
