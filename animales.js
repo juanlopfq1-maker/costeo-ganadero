@@ -86,7 +86,7 @@ function pad(n){return (n<10?'0':'')+n;}
 function iso(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());}
 function dn(s){var t=Date.parse(s);return isNaN(t)?NaN:Math.floor(t/864e5);}
 var TODAY=function(){return dn(iso(new Date()));};
-function addD(s,n){return new Date((dn(s)+n)*864e5).toISOString().slice(0,10);}
+function addD(s,n){var d=dn(s);return isNaN(d)?'':new Date((d+n)*864e5).toISOString().slice(0,10);}
 function fmt(s){if(!s)return '—';var p=s.split('-');return p.length===3?p[2]+'/'+p[1]+'/'+p[0].slice(2):s;}
 function find(id){return A.filter(function(a){return a.id===id;})[0];}
 function sorted(a){return a.ev.slice().sort(function(x,y){return x.f<y.f?-1:x.f>y.f?1:0;});}
