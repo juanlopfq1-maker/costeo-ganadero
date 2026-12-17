@@ -153,7 +153,7 @@ function drawPanel(){
  act.forEach(function(a){var r=repro(a);if(r){if(r.st==='gest')g++;else if(r.st==='insem')ins++;else if(r.abiertos>=60||(r.st==='vacia'&&!r.lp))vac++;}
   alertas(a).forEach(function(x){al.push({id:a.id,k:x[0],t:x[1]});});if(retiro(a))rt++;});
  var ord={bad:0,warn:1,info:2,ok:3};al.sort(function(x,y){return ord[x.k]-ord[y.k];});
- return '<div class="card"><h2>Panel de animales adultos y productivos</h2><div class="kp"><div class="k"><b>'+act.length+'</b><span>Activos</span></div><div class="k"><b>'+g+'</b><span>Gestantes</span></div><div class="k"><b>'+ins+'</b><span>Inseminadas</span></div><div class="k"><b>'+vac+'</b><span>Por servir</span></div><div class="k"><b>'+rt+'</b><span>En retiro</span></div></div>'+
+ return '<div class="card">'+(S.sel?'<button type="button" class="btn sm pri" data-back="1" style="margin-bottom:8px">← Resumen general del hato</button>':'')+'<h2>Panel de animales adultos y productivos</h2><div class="kp"><div class="k"><b>'+act.length+'</b><span>Activos</span></div><div class="k"><b>'+g+'</b><span>Gestantes</span></div><div class="k"><b>'+ins+'</b><span>Inseminadas</span></div><div class="k"><b>'+vac+'</b><span>Por servir</span></div><div class="k"><b>'+rt+'</b><span>En retiro</span></div></div>'+
   (al.length?'<h3>Alertas ('+al.length+')</h3><ul class="al">'+al.map(function(x){return '<li class="'+x.k+'"><button type="button" data-go="'+x.id+'">'+esc(x.t)+'</button></li>';}).join('')+'</ul>':'<p class="none" style="margin-top:8px">Sin alertas por ahora.</p>')+'</div>';}
 function drawList(){
  var l=A.filter(matches).sort(function(x,y){return String(x.n).localeCompare(String(y.n),'es',{numeric:true});});
