@@ -8,7 +8,7 @@ function js(x){return JSON.stringify(x);}
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6);}
 function esc(t){return String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
 function load(){try{var x=JSON.parse(get.call(ls,KEY));if(Array.isArray(x)){var lim=Date.now()-DAYS*864e5;return x.filter(function(e){return e.ts>lim;});}}catch(e){}return [];}
-function store(L){set.call(ls,KEY,js(L.slice(-MAX)));}
+function store(L){var n=L.length-MAX,c=0;if(n>0)L=L.filter(function(x){return x.kind==='finca'||c++>=n;});set.call(ls,KEY,js(L));}
 function fname(id){var f=fz&&fz.list().filter(function(x){return x.id===id;})[0];return f?f.n:'(finca eliminada)';}
 function rem(a,b){var m={};b.forEach(function(x){var k=js(x);m[k]=(m[k]||0)+1;});return a.filter(function(x){var k=js(x);if(m[k]){m[k]--;return false;}return true;});}
 function desc(x){if(!x||typeof x!=='object')return String(x).slice(0,40);if(x.n!=null&&x.ev)return 'Animal #'+x.n;if(x.a!=null&&x.f)return 'Pesaje #'+x.a+' · '+x.f+(x.p?' · '+x.p+' kg':'');if(x.t&&x.f&&x.id)return 'Evento '+x.t+' · '+x.f+(x.x?' · '+x.x:'');if(x.n!=null)return String(x.n).slice(0,40);var j=js(x);return j.length>60?j.slice(0,60)+'…':j;}
