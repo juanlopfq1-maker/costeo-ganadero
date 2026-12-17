@@ -425,7 +425,7 @@ button.reset:focus-visible{outline:2px solid var(--pasto); outline-offset:2px}
 </div>
 
 <main class="wrap">
-  <div class="tabs"><button type="button" id="tC" class="on">Costeo</button><button type="button" id="tV">Ventas</button><button type="button" id="tA">Animales</button></div>
+  <div class="tabs"><button type="button" id="tC" class="on">Costeo</button><button type="button" id="tV">Ventas</button></div>
   <div id="vC">
   <section class="card hero" id="hero">
     <h1>Costo por litro de leche</h1>
@@ -499,15 +499,10 @@ button.reset:focus-visible{outline:2px solid var(--pasto); outline-offset:2px}
       <p class="sub">Un renglón por animal vendido. El total es peso por precio del kg. Si vendes por cabeza, pon el peso en 1 y el precio de la cabeza.</p>
       <div class="xl"><table id="vT"></table></div><p class="sub" id="vE"></p>
       <div class="bt"><button class="add" id="vAdd" type="button">Agregar venta</button><button class="add" id="vCsv" type="button">Descargar CSV</button></div></section>
-  </div>
-  <div id="vA" hidden>
-    <section class="card" style="margin-top:0"><h2>Depreciación de animales</h2>
-      <p class="sub">Cada animal se deprecia en línea recta, desde su fecha de compra hasta el final de su vida productiva. La calculadora usa la suma de la depreciación mensual.</p>
-      <ul class="kv" id="aRes"></ul><p class="foot" id="aMsg" role="status"></p></section>
-    <section class="card"><h2>Registro de animales</h2>
-      <div class="xl"><table id="aT"></table></div><p class="sub" id="aE"></p>
-      <div class="bt"><button class="add" id="aAdd" type="button">Agregar animal</button><button class="add" id="aCsv" type="button">Descargar CSV</button></div>
-      <p class="foot">Los datos se guardan en este navegador. Descarga el CSV de vez en cuando como respaldo.</p></section>
+    <section class="card"><h2>Cruce con animales</h2>
+      <p class="sub">Compara cada venta con la hoja de vida del animal. El número del animal debe ser el mismo.</p>
+      <ul class="kv" id="vX"></ul>
+      <div class="bt"><button class="add" id="vXf" type="button">Rellenar tipo y peso desde la hoja de vida</button><button class="add" id="vXa" type="button">Agregar ventas de animales marcados como vendidos</button><button class="add" id="vXm" type="button">Marcar como vendidos los animales de estas ventas</button></div></section>
   </div>
 </main>
 
@@ -709,7 +704,7 @@ window.__dl=async function(){
     {t:'Depreciación de equipos y maquinaria', f:[
       ['depEq','Depreciación de equipos, instalaciones y maquinaria propia','COP/mes','1000'],
     ]},
-    {t:'Depreciación de animales (solo se usa si no registras animales en la pestaña Animales)', f:[
+    {t:'Depreciación de animales', f:[
       ['nAn','Animales a depreciar','animales','1','Vacas y novillas de reposición'],
       ['valAn','Valor de compra o de entrada por animal','COP','10000'],
       ['salvAn','Valor de descarte por animal','COP','10000','Lo que recibes al venderlo como vaca de carne'],
@@ -1054,18 +1049,12 @@ window.__dl=async function(){
   window.addEventListener('scroll', onScroll, {passive:true});
 
   
-  var VK='ventas_animales_v1', AK='animales_dep_v1';
+  var VK='ventas_animales_v1';
   var VC=[{k:'f',h:'Fecha',t:'date',w:140},{k:'a',h:'Animal',t:'text',w:80},{k:'c',h:'Tipo',t:'select',o:['Ternero macho','Ternera','Vaca de descarte'],w:140},{k:'l',h:'Peso (kg)',t:'number',w:90},{k:'p',h:'Precio por kg',t:'number',w:104}];
-  var AC=[{k:'a',h:'Animal',t:'text',w:80},{k:'c',h:'Categoría',t:'select',o:['Vaca','Novilla','Toro'],w:100},{k:'f',h:'Fecha de compra',t:'date',w:140},{k:'v',h:'Valor de compra',t:'number',w:116},{k:'d',h:'Valor de descarte',t:'number',w:116},{k:'y',h:'Vida (años)',t:'number',w:84}];
-  function ld(k,cols){try{var a=JSON.parse(localStorage.getItem(k));if(Array.isArray(a))return a.filter(function(r){return r&&typeof r==='object';}).map(function(r){var o={};cols.forEach(function(c){o[c.k]=c.t==='number'?num(r[c.k]):String(r[c.k]==null?'':r[c.k]);});return o;});}catch(e){}return [];}
-  var VR=ld(VK,VC), AN=ld(AK,AC);
+   function ld(k,cols){try{var a=JSON.parse(localStorage.getItem(k));if(Array.isArray(a))return a.filter(function(r){return r&&typeof r==='object';}).map(function(r){var o={};cols.forEach(function(c){o[c.k]=c.t==='number'?num(r[c.k]):String(r[c.k]==null?'':r[c.k]);});return o;});}catch(e){}return [];}
+  var VR=ld(VK,VC);
   function vSave(){try{localStorage.setItem(VK,JSON.stringify(VR));}catch(e){}}
-  function aSave(){try{localStorage.setItem(AK,JSON.stringify(AN));}catch(e){}}
-  function aDep(r){if(r.a!==''&&VR.some(function(x){return x.a===r.a;}))return {m:0,lib:0};var vida=Math.max(0.1,r.y)*12,pas=r.f?Math.max(0,(Date.now()-Date.parse(r.f))/(864e5*30.4375)):0,base=Math.max(0,r.v-r.d);
-    return {m:pas<vida?base/vida:0, lib:Math.max(r.d, r.v-base/vida*Math.min(pas,vida))};}
-  function depAnimales(v){
-    if(AN.length) return AN.reduce(function(a,r){return a+aDep(r).m;},0);
-    return v.nAn*Math.max(0,v.valAn-v.salvAn)/(Math.max(0.1,v.vidaAn)*12);}
+  function depAnimales(v){return v.nAn*Math.max(0,v.valAn-v.salvAn)/(Math.max(0.1,v.vidaAn)*12);}
   function L(t,x){return '<li><span>'+t+'</span><b>'+x+'</b></li>';}
 
   function sheet(id,rows,cols,der,sv,onC){
@@ -1096,18 +1085,22 @@ window.__dl=async function(){
     var o=vStats(),h='',tot=0,n=0;
     TV.forEach(function(t){var x=o[t];tot+=x.t;n+=x.n;if(x.n)h+=L(TN[t],x.n+' · '+nf0.format(Math.round(x.kg/x.n))+' kg c/u · '+money(x.kg>0?x.t/x.kg:0)+'/kg · '+money(x.t));});
     document.getElementById('vRes').innerHTML=n?h+L('Total vendido',money(tot)):L('Sin ventas en los últimos 12 meses','—');
-    document.getElementById('vE').textContent=VR.length?'':'Aún no hay ventas. Toca Agregar venta.';}
-  function aRender(){ window.__hk&&window.__hk.A(document,AN,aDep);
-    var n=AN.length,c=0,lib=0,m=0;AN.forEach(function(r){var d=aDep(r);c+=r.v;lib+=d.lib;m+=d.m;});
-    document.getElementById('aRes').innerHTML=n?L('Animales registrados',n)+L('Valor de compra total',money(c))+L('Valor en libros hoy',money(lib))+L('Depreciación mensual',money(m)):L('Sin animales registrados','—');
-    document.getElementById('aE').textContent=n?'':'Aún no hay animales. Mientras tanto la calculadora usa los datos de la sección Depreciación de animales.';}
+    document.getElementById('vE').textContent=VR.length?'':'Aún no hay ventas. Toca Agregar venta.';xRender();}
+  var HV={raw:null,m:{}};
+  function hv(){var raw=localStorage.getItem('hojas_vida_v1');if(raw!==HV.raw){HV.raw=raw;HV.m={};try{(JSON.parse(raw)||[]).forEach(function(a){if(a&&a.n!=null)HV.m[String(a.n).trim()]=a;});}catch(e){}}return HV.m;}
+  function pw(a,f){var b=null;try{(JSON.parse(localStorage.getItem('pesajes_ternos_v1'))||[]).forEach(function(x){if(x&&String(x.a).trim()===String(a.n).trim()&&x.f&&+x.p>0&&(!f||x.f<=f)&&(!b||x.f>b.f))b={f:x.f,p:+x.p};});}catch(e){}return b;}
+  function tipoDe(a){return a.sexo==='M'?(a.grupo==='cl'?'Ternero macho':''):(a.grupo==='cl'?'Ternera':'Vaca de descarte');}
+  function xInfo(){var m=hv(),ok=[],sin=[],act=[],reg={};
+    VR.forEach(function(r){var k=String(r.a).trim();if(!k)return;reg[k]=r;if(!m[k])sin.push(k);else{ok.push(k);if((m[k].estado||'activo')!=='vendido')act.push(k);}});
+    return {ok:ok,sin:sin,act:act,reg:reg,falta:Object.keys(m).filter(function(k){return m[k].estado==='vendido'&&!reg[k];})};}
+  function xRender(){var x=xInfo(),el=document.getElementById('vX');if(!el)return;
+    el.innerHTML=L('Ventas con hoja de vida',x.ok.length)+L('Ventas sin hoja de vida',x.sin.length?x.sin.join(', '):'0')+L('Ventas de animales que siguen activos',x.act.length?x.act.join(', '):'0')+L('Vendidos en la hoja de vida sin venta aquí',x.falta.length?x.falta.join(', '):'0');
+    document.getElementById('vXf').hidden=!x.ok.length;document.getElementById('vXm').hidden=!x.act.length;document.getElementById('vXa').hidden=!x.falta.length;}
 
-  var vS=sheet('vT',VR,VC,[{h:'Total',w:110,f:function(r){return money(r.l*r.p);}}],vSave,function(){vRender();aS.build();aRender();render();});
-  var aS=sheet('aT',AN,AC,[{h:'Dep. mensual',w:106,f:function(r){return money(aDep(r).m);}},{h:'Valor en libros',w:116,f:function(r){return money(aDep(r).lib);}}],aSave,function(){aRender();render();});
+  var vS=sheet('vT',VR,VC,[{h:'Total',w:110,f:function(r){return money(r.l*r.p);}},{h:'Hoja de vida',w:124,f:function(r){var k=String(r.a).trim(),a=k&&hv()[k];return !k?'—':!a?'no existe':(a.estado||'activo')==='vendido'?'✓ vendido':'sigue activo';}}],vSave,function(){vRender();render();});
   function today(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);}window.__ymd=today;
   function focusLast(id){var q=document.querySelectorAll('#'+id+' tbody tr:last-child input');if(q.length)q[0].focus();}
   document.getElementById('vAdd').addEventListener('click',function(){var l=VR[VR.length-1];VR.push({f:l&&l.f?l.f:today(),a:'',c:l?l.c:'Ternero macho',l:0,p:l?l.p:0});vSave();vS.build();vRender();focusLast('vT');});
-  document.getElementById('aAdd').addEventListener('click',function(){var l=AN[AN.length-1];AN.push({a:'',c:l?l.c:'Vaca',f:l&&l.f?l.f:today(),v:l?l.v:0,d:l?l.d:0,y:l?l.y:5});aSave();aS.build();aRender();render();focusLast('aT');});
   document.getElementById('vApply').addEventListener('click',function(){
     var o=vStats(),m=document.getElementById('vMsg'),ch=[];
     function pc(t){var x=o[t];return x.n?x.t/x.n:0;}
@@ -1120,13 +1113,15 @@ window.__dl=async function(){
     try{var dl=await window.__dl();
       await dl.save({filename:name,data:new Blob([lines.join('\n')],{type:'text/csv'})});}catch(e){m.textContent='No se guardó el archivo.';}}
   document.getElementById('vCsv').addEventListener('click',function(){csv('ventas_animales.csv',['fecha,animal,tipo,peso_kg,precio_kg,total'].concat(VR.map(function(r){return [r.f,r.a.replace(/,/g,' '),r.c,r.l,r.p,Math.round(r.l*r.p)].join(',');})),'vMsg');});
-  document.getElementById('aCsv').addEventListener('click',function(){csv('animales_depreciacion.csv',['animal,categoria,fecha_compra,valor_compra,valor_descarte,vida_anios,dep_mensual,valor_en_libros'].concat(AN.map(function(r){var d=aDep(r);return [r.a.replace(/,/g,' '),r.c,r.f,r.v,r.d,r.y,Math.round(d.m),Math.round(d.lib)].join(',');})),'aMsg');});
+  document.getElementById('vXf').addEventListener('click',function(){var m=hv(),n=0;VR.forEach(function(r){var a=m[String(r.a).trim()];if(!a)return;var c=tipoDe(a);if(c)r.c=c;if(!(r.l>0)){var w=pw(a,r.f);if(w)r.l=w.p;}n++;});vSave();vS.build();vRender();document.getElementById('vMsg').textContent='Se rellenaron '+n+' venta(s). Revisa el precio por kg.';});
+  document.getElementById('vXa').addEventListener('click',function(){var m=hv(),x=xInfo();x.falta.forEach(function(k){var a=m[k],w=pw(a,a.fest);VR.push({f:a.fest||today(),a:k,c:tipoDe(a)||'Vaca de descarte',l:w?w.p:0,p:0});});vSave();vS.build();vRender();document.getElementById('vMsg').textContent='Se agregaron '+x.falta.length+' venta(s). Completa peso y precio.';});
+  document.getElementById('vXm').addEventListener('click',function(){var H=window.__hv,m=document.getElementById('vMsg');if(!H||!H.A){m.textContent='Abre primero la sección Animales.';return;}var x=xInfo(),n=0;H.A().forEach(function(a){var k=String(a.n).trim();if(x.act.indexOf(k)>=0){a.estado='vendido';a.fest=x.reg[k].f||a.fest||'';n++;}});H.save();try{H.draw();}catch(e){}vRender();m.textContent='Se marcaron '+n+' animal(es) como vendidos en su hoja de vida.';});
 
-  var TB=[['tC','vC'],['tV','vV'],['tA','vA']];
-  function tab(k){TB.forEach(function(x){var on=x[0]===k,b=document.getElementById(x[0]);document.getElementById(x[1]).hidden=!on;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);});window.scrollTo(0,0);onScroll();}
+  var TB=[['tC','vC'],['tV','vV']];
+  function tab(k){if(k==='tV'){vS.build();vRender();}TB.forEach(function(x){var on=x[0]===k,b=document.getElementById(x[0]);document.getElementById(x[1]).hidden=!on;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);});window.scrollTo(0,0);onScroll();}
   TB.forEach(function(x){document.getElementById(x[0]).addEventListener('click',function(){tab(x[0]);});});
 
-  vS.build();aS.build();vRender();aRender();
+  vS.build();vRender();
   buildInputs(); buildDebts(); render(); onScroll();
 })(window.__dL);
 </script>
@@ -1390,7 +1385,7 @@ buildInputs();buildDebts();render();onScroll();
 <script src="traslados.js?v=4"></script>
 <script src="menu.js?v=11"></script>
 <script src="papelera.js?v=3"></script>
-<script src="resumen.js?v=4"></script>
-<script src="inventario.js?v=3"></script>
+<script src="resumen.js?v=5"></script>
+<script src="inventario.js?v=4"></script>
 </body>
 </html>
