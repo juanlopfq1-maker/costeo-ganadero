@@ -1147,9 +1147,10 @@ var AU={};
     var it={};I.forEach(function(r){if(r&&r.id&&r.tp!=='mov')it[r.id]=r;});
     function uso(tp){var q=0,c=0,n=0,kg=0,ok=true;I.forEach(function(x){if(!x||x.tp!=='mov'||(x.k!=='uso'&&x.k!=='servicio')||!(+x.q<0))return;var r=it[x.it];if(!r||r.tp!==tp)return;n++;
       if(x.f>=d30){var u=-x.q;q+=u;c+=u*(+x.c||0);var w=String(r.u||'').toLowerCase()==='kg'?1:+r.kgu;if(w>0)kg+=u*w;else ok=false;}});return {n:n,q:q,c:c,kg:kg,ok:ok};}
-    var g=uso('toro'),md=uso('med'),cc=uso('conc');
+    var g=uso('toro'),md=uso('med'),cc=uso('conc'),fr=uso('forr');
     if(g.n)o.gen={v:Math.round(g.c),s:'pajillas usadas, 30 días'};
     if(md.n)o.med={v:Math.round(md.c),s:'medicamentos usados, 30 días'};
+    if(fr.n)o.forraje={v:Math.round(fr.c),s:'forrajes usados, 30 días'};
     if(cc.n&&cc.ok&&cc.kg>0&&ord.length){o.kgConc={v:Math.round(cc.kg/30/ord.length*100)/100,s:'inventario, 30 días'};o.precioKg={v:Math.round(cc.c/cc.kg),s:'inventario'};}
     return o;}
   function refreshAuto(){AU=autoSrc();Object.keys(AU).forEach(function(k){S[k]=AU[k].v;});S.lVaca=S.prod>0?S.litTot/S.prod:0;if(Object.keys(AU).length)save();}
@@ -1423,6 +1424,6 @@ buildInputs();buildDebts();render();onScroll();
 <script src="menu.js?v=12"></script>
 <script src="papelera.js?v=4"></script>
 <script src="resumen.js?v=7"></script>
-<script src="inventario.js?v=7"></script>
+<script src="inventario.js?v=8"></script>
 </body>
 </html>
