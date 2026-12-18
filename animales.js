@@ -149,7 +149,7 @@ function matches(a){
 
 // ---- dibujo ----
 function drawPanel(){
- if(S.mode==='cl'&&window.__cp)return window.__cp();
+ if(S.mode==='cl'&&window.__cp)return (S.sel?'<button type="button" class="btn sm pri" data-back="1" style="margin-bottom:8px">← Resumen de cría y levante</button>':'')+window.__cp();
  var act=A.filter(function(a){return (a.estado||'activo')==='activo'&&a.grupo!=='cl';}),g=0,ins=0,vac=0,al=[],rt=0;
  act.forEach(function(a){var r=repro(a);if(r){if(r.st==='gest')g++;else if(r.st==='insem')ins++;else if(r.abiertos>=60||(r.st==='vacia'&&!r.lp))vac++;}
   alertas(a).forEach(function(x){al.push({id:a.id,k:x[0],t:x[1]});});if(retiro(a))rt++;});
