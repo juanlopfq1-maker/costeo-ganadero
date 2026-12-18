@@ -139,6 +139,7 @@ function matches(a){
  var q=S.q.trim().toLowerCase();
  if(q&&(String(a.n)+' '+(a.nombre||'')+' '+(a.raza||'')).toLowerCase().indexOf(q)<0)return false;
  if((a.grupo==='cl')!==(S.mode==='cl'))return false;
+ if(S.mode==='cl'&&window.__clf&&!window.__clf(a))return false;
  var f=S.fil,r=repro(a);
  if(f==='todos')return true;
  if(f==='activo')return (a.estado||'activo')==='activo';
@@ -159,7 +160,7 @@ function drawList(){
  var l=A.filter(matches).sort(function(x,y){return String(x.n).localeCompare(String(y.n),'es',{numeric:true});});
  var chips=(S.mode==='cl'?[['activo','Activos'],['vendido','Vendidos'],['todos','Todos']]:[['activo','Activos'],['gest','Gestantes'],['alerta','Con alerta'],['descarte','Descarte'],['todos','Todos']]).map(function(c){return '<button type="button" class="ch'+(S.fil===c[0]?' on':'')+'" data-fil="'+c[0]+'">'+c[1]+'</button>';}).join('');
  var html='<div class="card list">'+(S.msg&&!S.sel?'<p class="ok" style="margin:0 0 10px;padding:8px 10px;border-radius:8px;background:rgba(47,148,96,.18);font-size:.86rem">'+esc(S.msg)+'</p>':'')+'<div class="row" style="justify-content:space-between"><h2 style="margin:0">'+(S.mode==='cl'?'Cría y levante':'Animales adultos')+' ('+l.length+')</h2><button type="button" class="btn pri sm" data-new="1">+ Nuevo</button></div>'+
-  '<input id="q" type="search" placeholder="Buscar por número, nombre o raza" value="'+esc(S.q)+'" style="margin-top:8px"><div class="fl">'+chips+'</div>';
+  '<input id="q" type="search" placeholder="Buscar por número, nombre o raza" value="'+esc(S.q)+'" style="margin-top:8px"><div class="fl">'+chips+'</div>'+(S.mode==='cl'&&window.__clc?window.__clc():'');
  var pj=pendientes();
  if(pj.length&&S.mode!=='cl')html+='<button type="button" class="btn sm" data-imp="1" style="margin-bottom:8px">Traer '+pj.length+' animales de Pesajes</button>';
  html+=l.length?l.map(function(a){var cl=S.mode==='cl',r=cl?null:repro(a),ce=cl&&window.__ce?window.__ce(a):['',''],b=cl?'<span class="bd '+ce[1]+'">'+ce[0]+'</span>':(r?'<span class="bd '+RN[r.st][1]+'">'+RN[r.st][0]+'</span>':'<span class="bd">Macho</span>'),n=cl?0:alertas(a).length;
@@ -190,7 +191,7 @@ function resumenGeneral(){
  return h+'</div>';}
 function drawDet(){
  var a=find(S.sel);
- if(!a)return (S.mode==='cl'?'':resumenGeneral())+'<div class="card"><p class="none">Elige un animal de la lista para ver su hoja de vida, o crea uno nuevo.</p></div>';
+ if(!a)return (S.mode==='cl'?(window.__cr?window.__cr():''):resumenGeneral())+'<div class="card"><p class="none">Elige un animal de la lista para ver su hoja de vida, o crea uno nuevo.</p></div>';
  var cl=S.mode==='cl',r=cl?null:repro(a),ps=pesos(a),ev=sorted(a).reverse(),h='';
  h+='<div class="card"><button type="button" class="btn sm back" data-back="1" style="margin-bottom:8px">← Volver a la lista</button> <button type="button" class="btn sm" data-xp="1" style="margin-bottom:8px">Expandir todo</button> <button type="button" class="btn sm" data-xp="0" style="margin-bottom:8px">Contraer todo</button>'+(S.msg?'<p class="ok" style="margin:0 0 10px;padding:8px 10px;border-radius:8px;background:rgba(47,148,96,.18);font-size:.86rem">'+esc(S.msg)+'</p>':'')+'<div class="row" style="justify-content:space-between"><div><h1>#'+esc(a.n)+(a.nombre?' · '+esc(a.nombre):'')+'</h1><p class="sub" style="margin:0">'+(a.sexo==='M'?'Macho':'Hembra')+(a.raza?' · '+esc(a.raza):'')+(edad(a)?' · '+edad(a):'')+'</p></div>'+(r?'<span class="bd '+RN[r.st][1]+'" style="font-size:.85rem">'+RN[r.st][0]+'</span>':'')+'</div>';
  var al=cl?[]:alertas(a);if(al.length)h+='<ul class="al">'+al.map(function(x){return '<li class="'+x[0]+'"><button type="button" disabled>'+esc(x[1])+'</button></li>';}).join('')+'</ul>';
@@ -199,7 +200,7 @@ function drawDet(){
  if(r){h+='<div class="kp" style="margin-top:10px"><div class="k"><b>'+r.np+'</b><span>Partos</span></div><div class="k"><b>'+r.nin+'</b><span>Inseminaciones</span></div><div class="k"><b>'+(r.spc!=null?r.spc:'—')+'</b><span>Servicios / concepción</span></div><div class="k"><b>'+(r.abiertos!=null?r.abiertos:'—')+'</b><span>Días abiertos</span></div><div class="k"><b>'+(r.ipp!=null?r.ipp:'—')+'</b><span>Días entre partos</span></div></div>';}
  h+='</div>';
  h+=(cl&&window.__cg?window.__cg(a):'')+'<div class="two"><div>';
- h+='<div class="card"><h2>Ficha</h2><div class="f">'+fld('fn','Número / arete',a.n)+fld('fnombre','Nombre',a.nombre)+sel('fsexo','Sexo',a.sexo||'H',[['H','Hembra'],['M','Macho']])+fld('fraza','Raza',a.raza)+fld('ffnac','Fecha de nacimiento',a.fnac,'date')+sel('forigen','Origen',a.origen||'finca',[['finca','Nació en la finca'],['comprado','Comprado']])+fld('fmadre','Madre (N°)',a.madre)+fld('fpadre','Padre (toro)',a.padre)+sel('festado','Estado',a.estado||'activo',ESTADOS)+sel('fgrupo','Grupo',a.grupo||'ad',[['ad','Hato adulto'],['cl','Cría y levante']])+fld('ffest','Fecha del estado (venta, descarte…)',a.fest,'date')+fld('fvalor','Valor de compra o entrada ($)',a.valor,'number',' min="0" step="any"')+fld('fsalv','Valor de descarte estimado ($)',a.salv,'number',' min="0" step="any"')+'</div>'+
+ h+='<div class="card"><h2>Ficha</h2><div class="f">'+fld('fn','Número / arete',a.n)+fld('fnombre','Nombre',a.nombre)+sel('fsexo','Sexo',a.sexo||'H',[['H','Hembra'],['M','Macho']])+fld('fraza','Raza',a.raza)+fld('ffnac','Fecha de nacimiento',a.fnac,'date')+sel('forigen','Origen',a.origen||'finca',[['finca','Nació en la finca'],['comprado','Comprado']])+fld('fmadre','Madre (N°)',a.madre)+fld('fpadre','Padre (toro)',a.padre)+sel('festado','Estado',a.estado||'activo',ESTADOS)+sel('fgrupo','Grupo',a.grupo||'ad',[['ad','Hato adulto'],['cl','Cría y levante']])+(cl&&window.__clo?sel('flote','Lote',a.lote||'',window.__clo()):'')+fld('ffest','Fecha del estado (venta, descarte…)',a.fest,'date')+fld('fvalor','Valor de compra o entrada ($)',a.valor,'number',' min="0" step="any"')+fld('fsalv','Valor de descarte estimado ($)',a.salv,'number',' min="0" step="any"')+'</div>'+
   '<div style="margin-top:10px"><label for="fnotas">Notas</label><textarea id="fnotas" data-f="notas">'+esc(a.notas||'')+'</textarea></div><div class="row" style="margin-top:10px"><button type="button" class="btn dng sm" data-del="1">Eliminar animal</button></div></div>';
  h+=cl?'<div class="card"><h2>Plan de manejo</h2>'+(window.__cm?window.__cm(a):''):'<div class="card"><h2>Peso</h2>';
  if(!cl)if(ps.length){var u=ps[ps.length-1],gd='';if(ps.length>1){var d=dn(u.f)-dn(ps[0].f);if(d>0)gd=' · GDP total '+Math.round((u.p-ps[0].p)/d*1000)+' g/día';}h+='<p class="sub">Último: <b>'+u.p+' kg</b> ('+fmt(u.f)+')'+gd+'</p>'+spark(ps);}
@@ -280,7 +281,7 @@ sr.addEventListener('change',function(e){
  var k=t.dataset&&t.dataset.f,a=find(S.sel);if(!k||!a)return;
  if(k==='n'){var v=t.value.trim();if(!v||A.some(function(x){return x.id!==a.id&&String(x.n)===v;})){alert(v?'Ya existe el animal #'+v:'El número no puede quedar vacío');t.value=a.n;return;}a.n=v;}
  else{a[k]=t.value;if(k==='grupo'&&(a.grupo==='cl')!==(S.mode==='cl')){S.sel=null;S.msg='#'+a.n+' pasó a '+(a.grupo==='cl'?'Cría y levante':'Animales adultos')+'.';}}
- save();if(k==='sexo'||k==='fnac'||k==='estado'||k==='grupo'||k==='n'||k==='nombre'||k==='raza'){var FQ='input,select,textarea,button,[tabindex]',fl=[].slice.call(sr.querySelectorAll(FQ)),ix=fl.indexOf(t),dr=tabDir,had=sr.activeElement===t;draw();if(ix>=0&&S.sel&&(dr||had)){var tid=t.id;setTimeout(function(){var f2=[].slice.call(sr.querySelectorAll(FQ)),cur=tid?sr.getElementById(tid):null,j=cur?f2.indexOf(cur):ix,nx=f2[j+dr];if(nx)nx.focus();},0);}}});
+ save();if(k==='sexo'||k==='fnac'||k==='estado'||k==='grupo'||k==='n'||k==='nombre'||k==='raza'||k==='lote'){var FQ='input,select,textarea,button,[tabindex]',fl=[].slice.call(sr.querySelectorAll(FQ)),ix=fl.indexOf(t),dr=tabDir,had=sr.activeElement===t;draw();if(ix>=0&&S.sel&&(dr||had)){var tid=t.id;setTimeout(function(){var f2=[].slice.call(sr.querySelectorAll(FQ)),cur=tid?sr.getElementById(tid):null,j=cur?f2.indexOf(cur):ix,nx=f2[j+dr];if(nx)nx.focus();},0);}}});
 var tabDir=0;sr.addEventListener('keydown',function(e){tabDir=e.key==='Tab'?(e.shiftKey?-1:1):0;},true);sr.addEventListener('pointerdown',function(){tabDir=0;},true);
 sr.addEventListener('submit',function(e){
  e.preventDefault();var a=find(S.sel),f=e.target;if(!a)return;if(f.getAttribute('id')==='gf'){var q=function(n){return f.elements[n]?String(f.elements[n].value).trim():'';},g2={f:q('f'),lab:q('lab'),id:q('muestra'),raza:q('raza'),cons:q('cons'),hap:q('hap'),ind:q('ind'),car:q('car'),nota:q('nota')};if(!Object.keys(g2).some(function(k){return g2[k];})){alert('Completa al menos un dato del análisis.');return;}a.gen=g2;S.gen=null;save();S.msg='Análisis genómico guardado.';draw();return;}if(f.id!=='evf')return;
