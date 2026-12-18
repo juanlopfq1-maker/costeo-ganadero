@@ -1,8 +1,8 @@
 // Papelera: todo lo que se elimina (animales, eventos, filas de tablas, fincas) queda guardado para poder restaurarlo.
 (function(){
 var P=Storage.prototype,ls=window.localStorage,fz=window.__fz,KEY='papelera_v1',DAYS=90,MAX=60;
-var K=['costeo_lecheria_v1','costeo_ternos_v1','ventas_animales_v1','animales_dep_v1','pesajes_ternos_v1','hojas_vida_v1','crias_cfg_v1','inventario_v1'];
-var NM={costeo_lecheria_v1:'Costeo lechería',costeo_ternos_v1:'Costeo carne',ventas_animales_v1:'Ventas',animales_dep_v1:'Depreciación de animales',pesajes_ternos_v1:'Pesajes',hojas_vida_v1:'Animales',crias_cfg_v1:'Variables de cría',inventario_v1:'Inventario'};
+var K=['costeo_lecheria_v1','costeo_ternos_v1','ventas_animales_v1','animales_dep_v1','pesajes_ternos_v1','hojas_vida_v1','crias_cfg_v1','inventario_v1','entregas_leche_v1'];
+var NM={costeo_lecheria_v1:'Costeo lechería',costeo_ternos_v1:'Costeo carne',ventas_animales_v1:'Ventas',animales_dep_v1:'Depreciación de animales',pesajes_ternos_v1:'Pesajes',hojas_vida_v1:'Animales',crias_cfg_v1:'Variables de cría',inventario_v1:'Inventario',entregas_leche_v1:'Entregas de leche'};
 var get=P.getItem,set=P.setItem,quiet=false,tm;
 function js(x){return JSON.stringify(x);}
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6);}
@@ -11,7 +11,7 @@ function load(){try{var x=JSON.parse(get.call(ls,KEY));if(Array.isArray(x)){var 
 function store(L){var n=L.length-MAX,c=0;if(n>0)L=L.filter(function(x){return x.kind==='finca'||c++>=n;});set.call(ls,KEY,js(L));}
 function fname(id){var f=fz&&fz.list().filter(function(x){return x.id===id;})[0];return f?f.n:'(finca eliminada)';}
 function rem(a,b){var m={};b.forEach(function(x){var k=js(x);m[k]=(m[k]||0)+1;});return a.filter(function(x){var k=js(x);if(m[k]){m[k]--;return false;}return true;});}
-function desc(x){if(!x||typeof x!=='object')return String(x).slice(0,40);if(x.n!=null&&x.ev)return 'Animal #'+x.n;if(x.a!=null&&x.f)return 'Pesaje #'+x.a+' · '+x.f+(x.p?' · '+x.p+' kg':'');if(x.t&&x.f&&x.id)return 'Evento '+x.t+' · '+x.f+(x.x?' · '+x.x:'');if(x.n!=null)return String(x.n).slice(0,40);var j=js(x);return j.length>60?j.slice(0,60)+'…':j;}
+function desc(x){if(!x||typeof x!=='object')return String(x).slice(0,40);if(x.n!=null&&x.ev)return 'Animal #'+x.n;if(x.a!=null&&x.f)return 'Pesaje #'+x.a+' · '+x.f+(x.p?' · '+x.p+' kg':'');if(x.t&&x.f&&x.id)return 'Evento '+x.t+' · '+x.f+(x.x?' · '+x.x:'');if(x.l!=null&&x.f&&x.id)return 'Entrega · '+x.f+' · '+x.l+' L';if(x.n!=null)return String(x.n).slice(0,40);var j=js(x);return j.length>60?j.slice(0,60)+'…':j;}
 function mk(k,kind,items,extra){return Object.assign({id:uid(),ts:Date.now(),fid:fz?fz.act():'f1',key:k,kind:kind,items:items,label:(items.length>1?items.length+' filas':desc(items[0]))+' · '+NM[k]},extra||{});}
 function diff(k,o,n){var out=[];
  function arr(a,b,kind,extra){if(Array.isArray(a)&&Array.isArray(b)&&b.length<a.length){var r=rem(a,b);if(r.length===a.length-b.length)out.push(mk(k,kind,r,extra));}}

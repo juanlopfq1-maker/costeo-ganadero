@@ -81,11 +81,11 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Archivo",system
 #syncToast{position:fixed;left:50%;transform:translateX(-50%);bottom:84px;z-index:120;background:var(--ink);color:var(--bg);padding:9px 14px;border-radius:10px;font-size:.88rem;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90vw;text-align:center}
 #syncToast.show{opacity:1}
 </style>
-<script src="fincas.js?v=8"></script>
+<script src="fincas.js?v=9"></script>
 <script>
 // Cuenta y sincronización: localStorage <-> Supabase. Lo local manda (funciona sin internet); gana el cambio más reciente.
 (function(){
-var K=['costeo_lecheria_v1','costeo_ternos_v1','ventas_animales_v1','animales_dep_v1','pesajes_ternos_v1','hojas_vida_v1','crias_cfg_v1','inventario_v1','finca_perfil_v1'],W='pesajes_ternos_v1';
+var K=['costeo_lecheria_v1','costeo_ternos_v1','ventas_animales_v1','animales_dep_v1','pesajes_ternos_v1','hojas_vida_v1','crias_cfg_v1','inventario_v1','finca_perfil_v1','entregas_leche_v1'],W='pesajes_ternos_v1';
 var ls=localStorage,rawSet=Storage.prototype.setItem,dirty={},sb,fid,rol,sess,timer,busy=false,gate,land,chip,dlg,toastEl,step='in',dmsg='',dmsgOk=false,tt;
 function $(s,r){return (r||document).querySelector(s);}
 function keys(){return rol==='trabajador'?[W]:K;}
@@ -1133,6 +1133,9 @@ var AU={};
       if(!sec&&(lp||lc)){ord.push(a);if(lc){lit+=v;hayL=true;}}});
     if(vac.length){o.vacas={v:vac.length,s:S0};o.prod={v:ord.length,s:S0+' (paridas sin secar)'};}
     if(hayL)o.litTot={v:r1(lit),s:'última pesada de cada vaca, 30 días'};
+    var EL=[];try{EL=JSON.parse(localStorage.getItem('entregas_leche_v1'))||[];}catch(e){}
+    if(Array.isArray(EL)){var hd=Math.round(Date.parse(today())/D),el=0,ep=null;EL.forEach(function(r){var d=r&&+r.l>0?Math.round(Date.parse(r.f)/D):NaN;if(isNaN(d)||d<hd-29||d>hd)return;el+=+r.l;if(ep==null||d<ep)ep=d;});
+      if(ep!=null){var ed=hd-ep+1;o.litTot={v:r1(el/ed),s:'entregas al camión, '+(ed<30?ed+(ed>1?' días':' día'):'30 días')};}}
     if(arr.length){o.novillas={v:nov.length,s:S0};o.terneras={v:ter.length,s:S0};}
     if(vac.length+nov.length){o.nAn={v:vac.length+nov.length,s:S0};
       var vl=vac.concat(nov).map(function(a){return parseFloat(a.valor);}).filter(function(x){return x>0;});
@@ -1422,8 +1425,9 @@ buildInputs();buildDebts();render();onScroll();
 <script src="genpdf.js?v=1"></script>
 <script src="traslados.js?v=4"></script>
 <script src="menu.js?v=12"></script>
-<script src="papelera.js?v=4"></script>
+<script src="papelera.js?v=5"></script>
 <script src="resumen.js?v=7"></script>
 <script src="inventario.js?v=8"></script>
+<script src="entregas.js?v=1"></script>
 </body>
 </html>
