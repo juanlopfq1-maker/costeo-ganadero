@@ -115,7 +115,6 @@ host.addEventListener('submit',function(e){e.preventDefault();var f=e.target;if(
 
 /* ---- menu: dentro de "Ganadería de leche", debajo de Costeo lechería ---- */
 var nE=document.createElement('button');nE.type='button';nE.id='nE';nE.setAttribute('aria-pressed','false');nE.textContent='Entregas de leche';nL.after(nE);
-try{if(fz&&fz.peek(fz.act(),'sync_rol')==='trabajador')nE.style.display='none';}catch(e){}
 function off(){host.hidden=true;nE.classList.remove('on');nE.setAttribute('aria-pressed','false');}
 nE.addEventListener('click',function(){['hL','hT','hA','hR','hI','hG'].forEach(function(i){var x=document.getElementById(i);if(x)x.hidden=true;});
  ['nL','nA','nC','nT','nR','nI','nG'].forEach(function(i){var x=document.getElementById(i);if(x){x.classList.remove('on');x.setAttribute('aria-pressed','false');}});
