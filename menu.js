@@ -63,7 +63,7 @@ window.__ask=function(msg,def,ok){var bk=document.activeElement,o=document.creat
  function close(){o.remove();if(bk&&bk.focus)try{bk.focus();}catch(e){}}
  f.addEventListener('submit',function(e){e.preventDefault();var v=i.value.trim();close();if(v)ok(v);});
  b.querySelector('[data-x]').onclick=close;o.addEventListener('mousedown',function(e){if(e.target===o)close();});o.addEventListener('keydown',function(e){if(e.key==='Escape')close();});};
-[['hL','costeo_lecheria_v1'],['hT','costeo_ternos_v1']].forEach(function(x){try{var h=document.getElementById(x[0]),r=h&&h.shadowRoot;if(!r||localStorage.getItem(x[1])!==null)return;
+[['hL','costeo_lecheria_v1'],['hT','costeo_ternos_v1']].forEach(function(x){try{var h=document.getElementById(x[0]),r=h&&h.shadowRoot;if(!r||localStorage.getItem(x[1])!==null||(window.__perm&&window.__perm.nivel('costos')<2))return;
  var b=document.createElement('div');b.setAttribute('role','note');b.style.cssText='margin:0 0 12px;padding:10px 12px;border-radius:10px;border:1px solid #c9a227;background:rgba(201,162,39,.15);color:inherit;font-size:.92rem;display:flex;gap:10px;align-items:center;flex-wrap:wrap';
  b.innerHTML='<span><b>Valores de ejemplo.</b> Los resultados de abajo no son de tu finca: cambia los números por los tuyos.</span><button type="button" style="padding:6px 12px;font:inherit;border-radius:8px;cursor:pointer">Entendido</button>';
  var mn=r.querySelector('main'),rt=mn?mn.parentNode:r;rt.insertBefore(b,mn||rt.firstChild);b.querySelector('button').onclick=function(){b.remove();};
