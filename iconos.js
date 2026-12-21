@@ -32,7 +32,7 @@ var P={
 };
 // [selector, ícono, clase de tamaño]. "n" = menú lateral, "s" = botón pequeño.
 var REG=[
- ['#nR','resumen','n'],['#nG','bodega','n'],['#nL','gota','n'],['#nE','camion','n'],['#nA','vaca','n'],['#nC','tetero','n'],['#nT','pesa','n'],['#nI','caja','n'],['#nPm','personas','n'],
+ ['#nR','resumen','n'],['#nG','bodega','n'],['#nL','gota','n'],['#nE','camion','n'],['#nA','vaca','n'],['#nC','tetero','n'],['#nV','calculadora','n'],['#nT','pesa','n'],['#nI','caja','n'],['#nPm','personas','n'],
  ['#mRen','lapiz','s'],['#mDat','ficha','s'],['#mDel','basura','s'],['#mPap','papelera','s'],
  ['#tC','calculadora',''],['#tV','etiqueta',''],['#tP','pesa',''],
  ['.it [data-tab="toro"]','copo',''],['.it [data-tab="conc"]','bulto',''],['.it [data-tab="forr"]','trigo',''],['.it [data-tab="med"]','pastilla',''],['.it [data-tab="otro"]','frasco',''],['.it [data-tab="mov"]','historial',''],

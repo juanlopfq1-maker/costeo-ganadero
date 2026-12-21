@@ -1,4 +1,4 @@
-// Resumen de fincas: conteo de animales por categoria en todas las fincas de la cuenta/dispositivo, con partos proximos y alertas.
+// Resumen de fincas: conteo de animales por categoria en todas las fincas de la cuenta/dispositivo, con partos proximos, fechas probables de parto y alertas.
 (function(){
 var fz=window.__fz,nav=document.querySelector('.nav'),hL=document.getElementById('hL');
 if(!fz||!nav||!hL)return;
@@ -9,27 +9,37 @@ function J(id,k){try{return JSON.parse(fz.peek(id,k));}catch(e){return null;}}
 function t(f){var x=Date.parse(f);return isNaN(x)?null:x;}
 function last(ev,types,re){var m=null;(ev||[]).forEach(function(e){if(types.indexOf(e.t)<0)return;if(re&&!re(e))return;var x=t(e.f);if(x!=null&&(m==null||x>m))m=x;});return m;}
 function fd(x){return new Date(x).toLocaleDateString('es-CO',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});}
+// Fecha probable de parto: último servicio (inseminación o monta) después del último parto o aborto + gestación.
+// Con diagnóstico positivo posterior al servicio queda "confirmada"; sin diagnóstico, "por confirmar"; con diagnóstico negativo no se muestra.
+function fpp(a,ref,sv,now){if(!sv||sv<ref)return null;var dg=null,dx='',to='';
+ (a.ev||[]).forEach(function(e){var x=t(e.f);if(x==null)return;if(e.t==='diag'&&x>=sv&&(dg==null||x>=dg)){dg=x;dx=e.x||'';}if((e.t==='insem'||e.t==='monta')&&x===sv&&e.x)to=e.x;});
+ var ok=dg!=null&&/pre[ñn]ad|pre[ñn]ez|positiv|gestant/i.test(dx)&&!/no pre|vac[ií]a|negativ/i.test(dx);
+ if(dg!=null&&!ok)return null;
+ var f=sv+GEST*DAY,d=Math.round((f-now)/DAY);if(d<(ok?-60:-15))return null;
+ return {a:a.n,f:f,d:d,sv:sv,ok:ok,to:to,cat:''};}
 var CAT=[['ord','En ordeño','#3aa66b'],['sec','Secas','#e2ae55'],['nov','Novillas y levante','#5b8fd6'],['cri','Crías','#4cb5b0'],['mac','Machos','#9b7fd1']];
 function analyse(id,now){
- var A=J(id,'hojas_vida_v1')||[],cfg=J(id,'crias_cfg_v1')||{},ds=(+cfg.destete>0?+cfg.destete:210),o={c:{ord:0,sec:0,nov:0,cri:0,mac:0},tot:0,pre:0,otros:{},prox:[],abi:[],sinF:0};
+ var A=J(id,'hojas_vida_v1')||[],cfg=J(id,'crias_cfg_v1')||{},ds=(+cfg.destete>0?+cfg.destete:210),o={c:{ord:0,sec:0,nov:0,cri:0,mac:0},tot:0,pre:0,otros:{},prox:[],abi:[],sinF:0,fpp:[]};
  if(!Array.isArray(A))A=[];
  A.forEach(function(a){var es=a.estado||'activo';if(es!=='activo'){o.otros[es]=(o.otros[es]||0)+1;return;}
   o.tot++;var fn=t(a.fnac);if(fn==null)o.sinF++;
   if(a.sexo==='M'){o.c.mac++;return;}
   var lp=last(a.ev,['parto']),la=last(a.ev,['aborto']),ref=Math.max(lp||0,la||0),ls=last(a.ev,['seca']),sv=last(a.ev,['insem','monta']),
    pos=last(a.ev,['diag'],function(e){return /pre[ñn]ad/i.test(e.x||'')&&!/no pre|vac[ií]a|negativ/i.test(e.x||'');}),
-   conf=pos&&sv&&pos>=ref&&sv>=ref,seca=false;
+   conf=pos&&sv&&pos>=ref&&sv>=ref,seca=false,en=fpp(a,ref,sv,now);
+  if(en){o.fpp.push(en);}
+  function C(k){o.c[k]++;if(en)en.cat=k;}
   if(conf){o.pre++;var pe=sv+GEST*DAY;o.prox.push({a:a.n,f:pe,d:Math.round((pe-now)/DAY)});}
-  if(a.grupo==='cl'){if(fn!=null&&(now-fn)/DAY<=ds)o.c.cri++;else o.c.nov++;return;}
-  if(!ref){if(ls){o.c.sec++;seca=true;}else if(last(a.ev,['leche']))o.c.ord++;else o.c.nov++;return;}
-  seca=ls&&ls>=ref;if(seca)o.c.sec++;else o.c.ord++;
+  if(a.grupo==='cl'){if(fn!=null&&(now-fn)/DAY<=ds)C('cri');else C('nov');return;}
+  if(!ref){if(ls){C('sec');seca=true;}else if(last(a.ev,['leche']))C('ord');else C('nov');return;}
+  seca=ls&&ls>=ref;if(seca)C('sec');else C('ord');
   if(!conf&&!seca){var ab=Math.round((now-ref)/DAY);if(ab>100)o.abi.push({a:a.n,d:ab});}
  });
  var L=J(id,'costeo_lecheria_v1')||{};o.l=+L.litTot>0?+L.litTot:(+L.lVaca>0&&+L.prod>0?+L.lVaca*+L.prod:0);
  return o;}
 var host=document.createElement('div');host.id='hR';host.hidden=true;host.setAttribute('role','region');host.setAttribute('aria-label','Resumen de fincas');
 hL.parentNode.insertBefore(host,hL);
-var st=document.createElement('style');st.textContent='#hR{max-width:1100px;margin:0 auto;padding:12px 14px 40px;color:var(--ink)}#hR h1{font-size:1.35rem;margin:6px 0 2px}#hR .sub{color:var(--muted);font-size:.88rem;margin:0 0 12px}.rk{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:14px}.rk div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}.rk b{display:block;font-size:1.5rem}.rk span{color:var(--muted);font-size:.8rem}.rc{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px}.rc h2{font-size:1.02rem;margin:0 0 10px}.rc table{width:100%;border-collapse:collapse;font-size:.86rem}.rc th,.rc td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:right}.rc th:first-child,.rc td:first-child{text-align:left}.rc th{color:var(--muted);font-weight:600}.rc tfoot td{font-weight:800}.rw{overflow-x:auto}.rb{display:flex;height:16px;border-radius:99px;overflow:hidden;background:var(--field,#0001);margin:4px 0 10px}.rb i{display:block;height:100%}.rl{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.8rem;color:var(--muted);margin-bottom:10px}.rl s{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;text-decoration:none}.rn{font-weight:700;margin:0 0 2px}.rg{font:inherit;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:4px 10px;cursor:pointer}.ru{margin:0;padding-left:18px;font-size:.88rem}.ru li{margin:3px 0}.rs{color:var(--muted);font-size:.84rem}.rgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px}.rgrid.rv{grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}.rh3{margin:12px 0 6px;font-size:.74rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:800}.pc{display:block;text-align:left;font:inherit;color:var(--ink);background:var(--field,var(--bg));border:1px solid var(--line);border-left:5px solid var(--c);border-radius:10px;padding:9px 11px;cursor:pointer}.pc b{font-size:1.05rem}.pc small{display:block;color:var(--muted);font-size:.8rem}.pc small b{font-size:.8rem;color:var(--ink)}.vc{background:var(--field,var(--bg));border:1px solid var(--line);border-left:5px solid var(--c);border-radius:10px;padding:11px 12px}.vn{font-size:1.7rem;font-weight:800;line-height:1}.vt{font-size:.88rem;margin:4px 0 8px}.vq{display:flex;flex-wrap:wrap;gap:6px}';document.head.appendChild(st);
+var st=document.createElement('style');st.textContent='#hR{max-width:1100px;margin:0 auto;padding:12px 14px 40px;color:var(--ink)}#hR h1{font-size:1.35rem;margin:6px 0 2px}#hR .sub{color:var(--muted);font-size:.88rem;margin:0 0 12px}.rk{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:14px}.rk div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}.rk b{display:block;font-size:1.5rem}.rk span{color:var(--muted);font-size:.8rem}.rc{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px}.rc h2{font-size:1.02rem;margin:0 0 10px}.rc table{width:100%;border-collapse:collapse;font-size:.86rem}.rc th,.rc td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:right}.rc th:first-child,.rc td:first-child{text-align:left}.rc th{color:var(--muted);font-weight:600}.rc tfoot td{font-weight:800}.rw{overflow-x:auto}.rb{display:flex;height:16px;border-radius:99px;overflow:hidden;background:var(--field,#0001);margin:4px 0 10px}.rb i{display:block;height:100%}.rl{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.8rem;color:var(--muted);margin-bottom:10px}.rl s{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;text-decoration:none}.rn{font-weight:700;margin:0 0 2px}.rg{font:inherit;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:4px 10px;cursor:pointer}.ru{margin:0;padding-left:18px;font-size:.88rem}.ru li{margin:3px 0}.rs{color:var(--muted);font-size:.84rem}.rgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px}.rgrid.rv{grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}.rh3{margin:12px 0 6px;font-size:.74rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:800}.pc{display:block;text-align:left;font:inherit;color:var(--ink);background:var(--field,var(--bg));border:1px solid var(--line);border-left:5px solid var(--c);border-radius:10px;padding:9px 11px;cursor:pointer}.pc b{font-size:1.05rem}.pc small{display:block;color:var(--muted);font-size:.8rem}.pc small b{font-size:.8rem;color:var(--ink)}.vc{background:var(--field,var(--bg));border:1px solid var(--line);border-left:5px solid var(--c);border-radius:10px;padding:11px 12px}.vn{font-size:1.7rem;font-weight:800;line-height:1}.vt{font-size:.88rem;margin:4px 0 8px}.vq{display:flex;flex-wrap:wrap;gap:6px}.rfp td{white-space:nowrap}';document.head.appendChild(st);
 function draw(){var dd=new Date(),now=Date.UTC(dd.getFullYear(),dd.getMonth(),dd.getDate()),F=fz.list(),R=F.map(function(f){return {f:f,r:analyse(f.id,now)};}),T={tot:0,pre:0,l:0,c:{ord:0,sec:0,nov:0,cri:0,mac:0}};
  R.forEach(function(x){T.tot+=x.r.tot;T.pre+=x.r.pre;T.l+=x.r.l;CAT.forEach(function(c){T.c[c[0]]+=x.r.c[c[0]];});});
  var h='<h1>Resumen de fincas</h1><p class="sub">'+F.length+(F.length===1?' finca':' fincas')+' en esta cuenta · solo animales activos · '+fd(now)+'</p>';
@@ -43,6 +53,16 @@ function draw(){var dd=new Date(),now=Date.UTC(dd.getFullYear(),dd.getMonth(),dd
  prox.sort(function(a,b){return a.f-b.f;});abi.sort(function(a,b){return b.d-a.d;});
  var GR=[['Atrasados o esta semana',function(p){return p.d<=7;},'#d9695a'],['Este mes (8 a 30 días)',function(p){return p.d>7&&p.d<=30;},'#e2ae55'],['En 31 a 90 días',function(p){return p.d>30;},'#3aa66b']];
  h+='<div class="rc"><h2>Partos esperados <span class="rs">· próximos 90 días · '+prox.length+'</span></h2>'+(prox.length?GR.map(function(g){var l=prox.filter(g[1]);return l.length?'<div class="rh3">'+g[0]+' ('+l.length+')</div><div class="rgrid">'+l.map(function(p){return '<button type="button" class="pc" style="--c:'+g[2]+'" data-go="'+esc(p.fid)+'"><b>#'+esc(p.a)+'</b><small>'+esc(p.fn)+'</small><small>'+fd(p.f)+'</small><small><b>'+(p.d<0?'hace '+(-p.d)+' días':p.d===0?'hoy':'en '+p.d+' días')+'</b></small></button>';}).join('')+'</div>':'';}).join(''):'<p class="rs">Ninguno. Se calculan con vacas preñadas confirmadas (servicio + '+GEST+' días).</p>')+'</div>';
+ var FP=[];R.forEach(function(x){x.r.fpp.forEach(function(p){FP.push({fid:x.f.id,fn:x.f.n,p:p});});});FP.sort(function(a,b){return a.p.f-b.p.f;});
+ var CN={};CAT.forEach(function(c){CN[c[0]]=c[1];});var MES={},nOk=FP.filter(function(x){return x.p.ok;}).length;
+ FP.forEach(function(x){var k=new Date(x.p.f).toISOString().slice(0,7);MES[k]=(MES[k]||0)+1;});
+ function mn(k){var q=k.split('-');return new Date(Date.UTC(+q[0],+q[1]-1,1)).toLocaleDateString('es-CO',{month:'short',year:'numeric',timeZone:'UTC'});}
+ h+='<div class="rc" id="rFpp"><h2>Fechas probables de parto <span class="rs">· '+FP.length+' animal'+(FP.length===1?'':'es')+' · '+nOk+' confirmada'+(nOk===1?'':'s')+'</span></h2>'+
+  (FP.length?'<div class="rl">'+Object.keys(MES).sort().map(function(k){return '<span><b style="color:var(--ink)">'+esc(mn(k))+'</b>: '+MES[k]+'</span>';}).join('')+'</div>'+
+  '<div class="rw"><table class="rfp"><thead><tr><th>Animal</th>'+(R.length>1?'<th style="text-align:left">Finca</th>':'')+'<th style="text-align:left">Grupo</th><th>Servicio</th><th>Fecha probable de parto</th><th>Faltan</th><th style="text-align:left">Preñez</th></tr></thead><tbody>'+
+  FP.map(function(x){var p=x.p,c=p.d<0?'#d9695a':p.d<=30?'#b3730d':'';return '<tr><td><b>#'+esc(p.a)+'</b></td>'+(R.length>1?'<td style="text-align:left">'+esc(x.fn)+(x.fid===fz.act()?'':' <button class="rg" type="button" data-go="'+esc(x.fid)+'">Abrir</button>')+'</td>':'')+'<td style="text-align:left">'+esc(CN[p.cat]||'—')+'</td><td>'+fd(p.sv)+(p.to?'<br><small class="rs">'+esc(p.to)+'</small>':'')+'</td><td><b>'+fd(p.f)+'</b></td><td'+(c?' style="color:'+c+';font-weight:700"':'')+'>'+(p.d<0?'hace '+(-p.d)+' d':p.d===0?'hoy':p.d+' d')+'</td><td style="text-align:left">'+(p.ok?'Confirmada':'<span class="rs">Por confirmar</span>')+'</td></tr>';}).join('')+
+  '</tbody></table></div><p class="rs" style="margin:8px 0 0">Fecha del último servicio + '+GEST+' días. «Por confirmar» = servida sin diagnóstico de preñez todavía; si el diagnóstico sale vacía, sale de la lista.</p>'
+  :'<p class="rs">No hay animales servidos o preñados. La fecha se calcula con la última inseminación o monta + '+GEST+' días.</p>')+'</div>';
  var ot=Object.keys(otros).map(function(k){return otros[k]+' '+k;}).join(' · ');
  var rv=[];
  if(abi.length)rv.push({c:'#d9695a',n:abi.length,t:'vaca(s) con más de 100 días abiertas y sin preñez confirmada',ch:abi.slice(0,12).map(function(p){return '<button type="button" class="rg" data-go="'+esc(p.fid)+'">#'+esc(p.a)+' · '+esc(p.fn)+' · '+p.d+' d</button>';}).join('')+(abi.length>12?' <span class="rs">y '+(abi.length-12)+' más</span>':'')});
