@@ -45,7 +45,7 @@ function apply(){var w=P.rol()==='trabajador';
  SEC.forEach(function(id){var b=$(id);if(b)b.classList.toggle('permoff',w&&need(id)<1);});
  var t=tabs();if(t.c)t.c.style.display=w&&P.nivel('costos')<1?'none':'';if(t.p)t.p.style.display=w&&P.nivel('pesajes')<1?'none':'';
  if(w&&t.c&&t.p&&P.nivel('costos')<1&&!t.p.classList.contains('on'))t.p.click();
- var d=$('mDat');if(d)d.classList.toggle('permoff',w&&P.nivel('finca')<2);
+ var d=$('mDat');if(d)d.classList.toggle('permoff',w&&P.nivel('finca')<2);var rn=$('mRen');if(rn)rn.classList.toggle('permoff',w);
  [].forEach.call(nav.querySelectorAll('.mg'),function(g){var bs=[].slice.call(g.querySelectorAll('button'));g.classList.toggle('permoff',bs.length>0&&bs.every(function(b){return b.classList.contains('permoff');}));});
  ownerBtn();
  var vis=SEC.map($).filter(function(b){return b&&!b.classList.contains('permoff')&&!b.closest('.moff');});

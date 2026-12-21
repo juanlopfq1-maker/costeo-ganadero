@@ -82,7 +82,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Archivo",system
 #syncToast{position:fixed;left:50%;transform:translateX(-50%);bottom:84px;z-index:120;background:var(--ink);color:var(--bg);padding:9px 14px;border-radius:10px;font-size:.88rem;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90vw;text-align:center}
 #syncToast.show{opacity:1}
 </style>
-<script src="fincas.js?v=11"></script>
+<script src="fincas.js?v=12"></script>
 <script>
 // Cuenta y sincronización: localStorage <-> Supabase. Lo local manda (funciona sin internet); gana el cambio más reciente.
 (function(){
@@ -218,7 +218,9 @@ function adoptAll(mem,fn){var P=window.__fz,n=0;if(!P)return 0;var ids=mem.map(f
  var lk0=P.linked();mem.forEach(function(x){if(lk0.indexOf(x.finca_id)<0&&fn[x.finca_id]&&P.isHidN(fn[x.finca_id]))P.hide(x.finca_id,1);});
  P.list().forEach(function(f){var c=P.peek(f.id,'sync_fid');if(c&&ids.indexOf(c)<0){var alt=mem.filter(function(x){return fn[x.finca_id]===f.n&&P.linked().indexOf(x.finca_id)<0&&P.hidden().indexOf(x.finca_id)<0;})[0];if(alt){P.poke(f.id,'sync_fid',alt.finca_id);P.poke(f.id,'sync_rol',alt.rol);P.poke(f.id,'sync_perm',JSON.stringify(alt.permisos||{}));}}});
  var lk=P.linked(),hd=P.hidden();mem.forEach(function(x){if(lk.indexOf(x.finca_id)<0&&hd.indexOf(x.finca_id)<0&&fn[x.finca_id]){var nid=P.adopt(fn[x.finca_id],x.finca_id,x.rol);P.poke(nid,'sync_perm',JSON.stringify(x.permisos||{}));lk.push(x.finca_id);n++;}});
- P.list().forEach(function(f){var c=P.peek(f.id,'sync_fid'),x=c&&mem.filter(function(y){return y.finca_id===c;})[0];if(x){P.poke(f.id,'sync_rol',x.rol);P.poke(f.id,'sync_perm',JSON.stringify(x.permisos||{}));}});return n;}
+ P.list().forEach(function(f){var c=P.peek(f.id,'sync_fid'),x=c&&mem.filter(function(y){return y.finca_id===c;})[0];if(x){P.poke(f.id,'sync_rol',x.rol);P.poke(f.id,'sync_perm',JSON.stringify(x.permisos||{}));
+  // Donde colabora, la finca lleva el nombre que le puso su dueño; la propia recién vinculada deja el nombre de ejemplo y toma el de la nube.
+  if(fn[c]&&(x.rol==='trabajador'||(f.id==='f1'&&f.n==='Finca Triángulo'))&&P.renameId(f.id,fn[c]))n++;}});return n;}
 async function syncOthers(){var P=window.__fz;if(!P)return;var act=P.act();
  for(var f of P.list()){if(f.id===act)continue;var cid=P.peek(f.id,'sync_fid');if(!cid)continue;
   try{var fr0=P.peek(f.id,'sync_rol'),fp0=pj(P.peek(f.id,'sync_perm')),ks=K.filter(function(k){return lvlOf(k,fr0,fp0)>=1;}),wk=K.filter(function(k){return lvlOf(k,fr0,fp0)>=2;}),r=await sb.from('datos').select('clave,valor,updated_at').eq('finca_id',cid);if(r.error)continue;
@@ -248,7 +250,7 @@ async function connect1(){
  var fn={},fr=await sb.from('fincas').select('id,nombre');if(!fr.error)(fr.data||[]).forEach(function(x){fn[x.id]=x.nombre;});
  m.data=await purgeQ(m.data);
  if(!pk&&window.__fz){var oth=window.__fz.linked().concat(window.__fz.hidden()),un=m.data.filter(function(x){return oth.indexOf(x.finca_id)<0&&!(fn[x.finca_id]&&window.__fz.isHidN(fn[x.finca_id]));}),nmx=window.__fz.name();
-  pk=un.filter(function(x){return fn[x.finca_id]===nmx;})[0]||(window.__fz.isDef()?un[0]:null);
+  pk=un.filter(function(x){return fn[x.finca_id]===nmx;})[0]||(window.__fz.isDef()?(un.filter(function(x){return x.rol==='dueno';})[0]||un[0]):null);
   if(!pk&&!window.__fz.isDef()){var cr=await sb.rpc('crear_finca',{nombre:nmx});if(cr.error){toast(err(cr.error));return;}pk={finca_id:cr.data,rol:'dueno'};}}
  else if(!pk)pk=m.data[0];
  if(pk){fid=pk.finca_id;rol=pk.rol;}else{fid=rol=null;ls.removeItem('sync_fid');ls.removeItem('sync_rol');ls.removeItem('sync_perm');showGate('finca');return;}
@@ -1451,11 +1453,11 @@ buildInputs();buildDebts();render();onScroll();
 <script src="crias.js?v=14"></script>
 <script src="genpdf.js?v=1"></script>
 <script src="traslados.js?v=4"></script>
-<script src="menu.js?v=12"></script>
+<script src="menu.js?v=13"></script>
 <script src="papelera.js?v=6"></script>
 <script src="resumen.js?v=7"></script>
 <script src="inventario.js?v=9"></script>
 <script src="entregas.js?v=3"></script>
-<script src="permisos.js?v=1"></script>
+<script src="permisos.js?v=2"></script>
 </body>
 </html>
