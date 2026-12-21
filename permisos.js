@@ -9,7 +9,7 @@ var GR=[
  ['animales','Animales','Hojas de vida de adultos y de cría y levante, y su configuración.'],
  ['leche','Entregas de leche','Litros entregados al camión.'],
  ['inventario','Inventario','Pajillas, concentrado, medicamentos e insumos.'],
- ['costos','Costos y ventas','Costeo de lechería y de carne, ventas y depreciación.'],
+ ['costos','Costos y ventas','Costeo de lechería, de levante y de carne, ventas y depreciación.'],
  ['finca','Datos de la finca','Ubicación, hectáreas y contacto.']];
 var NV=[['','Sin acceso'],['ver','Ver'],['editar','Ver y registrar']];
 function esc(t){return String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
@@ -29,18 +29,18 @@ var css=document.createElement('style');css.textContent='.permoff{display:none!i
 document.head.appendChild(css);
 
 /* ---------- Colaborador: ocultar lo que no puede ver ---------- */
-var SEC=['nL','nE','nA','nC','nT','nI','nR','nG'],HOSTS=['hL','hT','hA','hR','hI','hG','hE','hPm','hP0'];
-function need(id){var n=P.nivel.bind(P);return id==='nL'?n('costos'):id==='nE'?n('leche'):id==='nA'||id==='nC'||id==='nR'?n('animales'):id==='nT'?Math.max(n('costos'),n('pesajes')):id==='nI'||id==='nG'?n('inventario'):2;}
+var SEC=['nL','nE','nA','nC','nV','nT','nI','nR','nG'],HOSTS=['hL','hT','hA','hR','hI','hG','hE','hV','hPm','hP0'];
+function need(id){var n=P.nivel.bind(P);return id==='nL'||id==='nV'?n('costos'):id==='nE'?n('leche'):id==='nA'||id==='nC'||id==='nR'?n('animales'):id==='nT'?Math.max(n('costos'),n('pesajes')):id==='nI'||id==='nG'?n('inventario'):2;}
 function tabs(){var h=$('hT'),r=h&&h.shadowRoot;return r?{c:r.getElementById('tC'),p:r.getElementById('tP')}:{};}
 var ro=null;
 function curGroup(){var on=SEC.map($).filter(function(b){return b&&b.classList.contains('on');})[0];if(!on)return null;var id=on.id;
  if(id==='nT'){var t=tabs();return t.p&&t.p.classList.contains('on')?'pesajes':'costos';}
- return id==='nL'?'costos':id==='nE'?'leche':id==='nA'||id==='nC'?'animales':id==='nI'||id==='nG'?'inventario':null;}
+ return id==='nL'||id==='nV'?'costos':id==='nE'?'leche':id==='nA'||id==='nC'?'animales':id==='nI'||id==='nG'?'inventario':null;}
 function badge(){var g=P.rol()==='trabajador'?curGroup():null,show=!!g&&P.nivel(g)===1;
  if(show&&!ro){ro=document.createElement('div');ro.id='permRO';ro.setAttribute('role','status');ro.textContent='Solo lectura';document.body.appendChild(ro);}
  if(ro)ro.hidden=!show;}
 function empty(on){var e=$('hP0');if(on&&!e){e=document.createElement('div');e.id='hP0';e.innerHTML='<h1>Aún no tienes acceso</h1><p class="sub">El dueño de esta finca todavía no te ha dado permiso para ver información. Pídele que te dé acceso en "Colaboradores y permisos" y luego toca Sincronizar ahora.</p>';hL.parentNode.insertBefore(e,hL);}
- if(e)e.hidden=!on;if(on)['hL','hT','hA','hR','hI','hG','hE'].forEach(function(i){var x=$(i);if(x)x.hidden=true;});}
+ if(e)e.hidden=!on;if(on)['hL','hT','hA','hR','hI','hG','hE','hV'].forEach(function(i){var x=$(i);if(x)x.hidden=true;});}
 function apply(){var w=P.rol()==='trabajador';
  SEC.forEach(function(id){var b=$(id);if(b)b.classList.toggle('permoff',w&&need(id)<1);});
  var t=tabs();if(t.c)t.c.style.display=w&&P.nivel('costos')<1?'none':'';if(t.p)t.p.style.display=w&&P.nivel('pesajes')<1?'none':'';

@@ -1,8 +1,8 @@
 // Papelera: todo lo que se elimina (animales, eventos, filas de tablas, fincas) queda guardado para poder restaurarlo.
 (function(){
 var P=Storage.prototype,ls=window.localStorage,fz=window.__fz,KEY='papelera_v1',DAYS=90,MAX=60;
-var K=['costeo_lecheria_v1','costeo_ternos_v1','ventas_animales_v1','animales_dep_v1','pesajes_ternos_v1','hojas_vida_v1','crias_cfg_v1','inventario_v1','entregas_leche_v1'];
-var NM={costeo_lecheria_v1:'Costeo lechería',costeo_ternos_v1:'Costeo carne',ventas_animales_v1:'Ventas',animales_dep_v1:'Depreciación de animales',pesajes_ternos_v1:'Pesajes',hojas_vida_v1:'Animales',crias_cfg_v1:'Variables de cría',inventario_v1:'Inventario',entregas_leche_v1:'Entregas de leche'};
+var K=['costeo_lecheria_v1','costeo_ternos_v1','ventas_animales_v1','animales_dep_v1','pesajes_ternos_v1','hojas_vida_v1','crias_cfg_v1','inventario_v1','entregas_leche_v1','costeo_levante_v1'];
+var NM={costeo_lecheria_v1:'Costeo lechería',costeo_ternos_v1:'Costeo carne',ventas_animales_v1:'Ventas',animales_dep_v1:'Depreciación de animales',pesajes_ternos_v1:'Pesajes',hojas_vida_v1:'Animales',crias_cfg_v1:'Variables de cría',inventario_v1:'Inventario',entregas_leche_v1:'Entregas de leche',costeo_levante_v1:'Costeo levante'};
 var get=P.getItem,set=P.setItem,quiet=false,tm;
 function js(x){return JSON.stringify(x);}
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6);}

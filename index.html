@@ -82,14 +82,14 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Archivo",system
 #syncToast{position:fixed;left:50%;transform:translateX(-50%);bottom:84px;z-index:120;background:var(--ink);color:var(--bg);padding:9px 14px;border-radius:10px;font-size:.88rem;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90vw;text-align:center}
 #syncToast.show{opacity:1}
 </style>
-<script src="fincas.js?v=11"></script>
+<script src="fincas.js?v=12"></script>
 <script>
 // Cuenta y sincronización: localStorage <-> Supabase. Lo local manda (funciona sin internet); gana el cambio más reciente.
 (function(){
-var K=['costeo_lecheria_v1','costeo_ternos_v1','ventas_animales_v1','animales_dep_v1','pesajes_ternos_v1','hojas_vida_v1','crias_cfg_v1','inventario_v1','finca_perfil_v1','entregas_leche_v1'],W='pesajes_ternos_v1';
+var K=['costeo_lecheria_v1','costeo_ternos_v1','ventas_animales_v1','animales_dep_v1','pesajes_ternos_v1','hojas_vida_v1','crias_cfg_v1','inventario_v1','finca_perfil_v1','entregas_leche_v1','costeo_levante_v1'],W='pesajes_ternos_v1';
 var ls=localStorage,rawSet=Storage.prototype.setItem,dirty={},sb,fid,rol,sess,timer,busy=false,gate,land,chip,dlg,toastEl,step='in',dmsg='',dmsgOk=false,tt;
 function $(s,r){return (r||document).querySelector(s);}
-var G={pesajes_ternos_v1:'pesajes',hojas_vida_v1:'animales',crias_cfg_v1:'animales',entregas_leche_v1:'leche',inventario_v1:'inventario',costeo_lecheria_v1:'costos',costeo_ternos_v1:'costos',ventas_animales_v1:'costos',animales_dep_v1:'costos',finca_perfil_v1:'finca'};
+var G={pesajes_ternos_v1:'pesajes',hojas_vida_v1:'animales',crias_cfg_v1:'animales',entregas_leche_v1:'leche',inventario_v1:'inventario',costeo_lecheria_v1:'costos',costeo_ternos_v1:'costos',costeo_levante_v1:'costos',ventas_animales_v1:'costos',animales_dep_v1:'costos',finca_perfil_v1:'finca'};
 function pj(t){try{var o=JSON.parse(t);return o&&typeof o==='object'?o:{};}catch(e){return {};}}
 function lvlOf(k,r,p){if(r!=='trabajador')return 2;var v=p[G[k]];return v==='editar'?2:v==='ver'?1:0;}
 function lvl(k){return lvlOf(k,ls.getItem('sync_rol'),pj(ls.getItem('sync_perm')));}
@@ -1452,11 +1452,12 @@ buildInputs();buildDebts();render();onScroll();
 <script src="genpdf.js?v=1"></script>
 <script src="traslados.js?v=4"></script>
 <script src="menu.js?v=12"></script>
-<script src="papelera.js?v=6"></script>
-<script src="resumen.js?v=7"></script>
+<script src="papelera.js?v=7"></script>
+<script src="resumen.js?v=8"></script>
 <script src="inventario.js?v=9"></script>
 <script src="entregas.js?v=3"></script>
-<script src="permisos.js?v=1"></script>
-<script src="iconos.js?v=1"></script>
+<script src="levante.js?v=1"></script>
+<script src="permisos.js?v=2"></script>
+<script src="iconos.js?v=2"></script>
 </body>
 </html>
