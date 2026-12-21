@@ -25,6 +25,7 @@ window.__fz={
  list:function(){return L.filter(function(f){return !f.x;});},act:function(){return act;},name:function(){return cur().n;},isDef:function(){return act===DEF;},
  add:function(n){var id='f'+Date.now().toString(36);L.push({id:id,n:n});save();s.call(ls,'finca_activa',id);try{sessionStorage.setItem('lp_skip','1');}catch(e){}location.reload();},
  rename:function(n){cur().n=n;save();},
+ renameId:function(id,n){var x=L.filter(function(f){return f.id===id;})[0];if(!x||!n||x.n===n)return false;x.n=n;save();return true;},
  mods:function(id){var x=L.filter(function(f){return f.id===(id||act);})[0]||L[0];return Object.assign({l:1,c:1,t:1},x.m||{});},
  setMod:function(k,v,id){var x=L.filter(function(f){return f.id===(id||act);})[0]||L[0];x.m=Object.assign({l:1,c:1,t:1},x.m||{});x.m[k]=v?1:0;save();},
  all:function(){return base.concat(base.map(function(k){return 'ts_'+k;}),['sync_fid','sync_rol','sync_perm','sync_last']);},
