@@ -1033,7 +1033,7 @@ window.__dl=async function(){
         var id = 'f_'+f[0];
         var au=AU[f[0]];
         row.innerHTML = '<label for="'+id+'">'+f[1]+(f[4]?'<small>'+f[4]+'</small>':'')+(au?'<small style="color:#3aa66b">🔒 Automático · '+au.s+'</small>':'')+'</label>'+
-          '<div class="fld"><input id="'+id+'" type="number" inputmode="decimal" step="'+f[3]+'" min="0" value="'+S[f[0]]+'"'+(au?' readonly aria-readonly="true" style="opacity:.8;border-style:dashed"':'')+'>'+
+          '<div class="fld"><input id="'+id+'" type="number" inputmode="decimal" step="'+f[3]+'" min="0" value="'+eh(S[f[0]])+'"'+(au?' readonly aria-readonly="true" style="opacity:.8;border-style:dashed"':'')+'>'+
           '<span class="u">'+f[2]+'</span></div>';
         sec.appendChild(row);
         if(f[0]==='litTot'){ var ar = document.createElement('div'); ar.className='row'; ar.innerHTML = '<label for="avgVaca">Promedio por vaca en producción<small>Se calcula solo</small></label><div class="fld"><output id="avgVaca" style="flex:1;text-align:right;display:block;font-weight:700;padding:11px 12px"></output><span class="u">L/vaca/día</span></div>'; sec.appendChild(ar); avgVaca(); }
@@ -1084,6 +1084,7 @@ window.__dl=async function(){
   function vSave(){try{localStorage.setItem(VK,JSON.stringify(VR));}catch(e){}}
   function depAnimales(v){return v.nAn*Math.max(0,v.valAn-v.salvAn)/(Math.max(0.1,v.vidaAn)*12);}
   function L(t,x){return '<li><span>'+t+'</span><b>'+x+'</b></li>';}
+  function eh(t){return String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
 
   function sheet(id,rows,cols,der,sv,onC){
     var t=document.getElementById(id);
@@ -1122,7 +1123,7 @@ window.__dl=async function(){
     VR.forEach(function(r){var k=String(r.a).trim();if(!k)return;reg[k]=r;if(!m[k])sin.push(k);else{ok.push(k);if((m[k].estado||'activo')!=='vendido')act.push(k);}});
     return {ok:ok,sin:sin,act:act,reg:reg,falta:Object.keys(m).filter(function(k){return m[k].estado==='vendido'&&!reg[k];})};}
   function xRender(){var x=xInfo(),el=document.getElementById('vX');if(!el)return;
-    el.innerHTML=L('Ventas con hoja de vida',x.ok.length)+L('Ventas sin hoja de vida',x.sin.length?x.sin.join(', '):'0')+L('Ventas de animales que siguen activos',x.act.length?x.act.join(', '):'0')+L('Vendidos en la hoja de vida sin venta aquí',x.falta.length?x.falta.join(', '):'0');
+    el.innerHTML=L('Ventas con hoja de vida',x.ok.length)+L('Ventas sin hoja de vida',x.sin.length?eh(x.sin.join(', ')):'0')+L('Ventas de animales que siguen activos',x.act.length?eh(x.act.join(', ')):'0')+L('Vendidos en la hoja de vida sin venta aquí',x.falta.length?eh(x.falta.join(', ')):'0');
     document.getElementById('vXf').hidden=!x.ok.length;document.getElementById('vXm').hidden=!x.act.length;document.getElementById('vXa').hidden=!x.falta.length;}
 
   var vS=sheet('vT',VR,VC,[{h:'Total',w:110,f:function(r){return money(r.l*r.p);}},{h:'Hoja de vida',w:124,f:function(r){var k=String(r.a).trim(),a=k&&hv()[k];return !k?'—':!a?'no existe':(a.estado||'activo')==='vendido'?'✓ vendido':'sigue activo';}}],vSave,function(){vRender();render();});
@@ -1446,13 +1447,13 @@ pBuild();
 buildInputs();buildDebts();render();onScroll();
 })(window.__dT);
 </script>
-<script src="animales.js?v=24"></script>
-<script src="wood.js?v=10"></script>
-<script src="crias.js?v=14"></script>
-<script src="genpdf.js?v=1"></script>
-<script src="traslados.js?v=4"></script>
+<script src="animales.js?v=25"></script>
+<script src="wood.js?v=11"></script>
+<script src="crias.js?v=15"></script>
+<script src="genpdf.js?v=2"></script>
+<script src="traslados.js?v=5"></script>
 <script src="menu.js?v=12"></script>
-<script src="papelera.js?v=7"></script>
+<script src="papelera.js?v=8"></script>
 <script src="resumen.js?v=8"></script>
 <script src="inventario.js?v=9"></script>
 <script src="entregas.js?v=3"></script>

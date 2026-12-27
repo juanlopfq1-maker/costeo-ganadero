@@ -73,7 +73,7 @@ function cowChart(x,T){
  if(dim>0&&dim<=LEN)g+='<line x1="'+X(dim)+'" x2="'+X(dim)+'" y1="'+Tp+'" y2="'+Y(0)+'" stroke="currentColor" opacity=".35" stroke-dasharray="2 3"/><text x="'+X(dim)+'" y="'+(Tp+10)+'" text-anchor="middle">hoy</text>';
  if(x.dry!==Infinity&&!isNaN(x.s)){var td=x.dry-x.s+1;if(td>0&&td<=LEN)g+='<line x1="'+X(td)+'" x2="'+X(td)+'" y1="'+Tp+'" y2="'+Y(0)+'" stroke="#8a9a92" stroke-width="2"/><text x="'+X(td)+'" y="'+(Tp+22)+'" text-anchor="middle">'+(x.planned?'secado sug.':'secado')+'</text>';}
  x.mk.forEach(function(m){if(m.t>0&&m.t<=LEN)g+='<circle cx="'+X(m.t)+'" cy="'+(Y(0)-6)+'" r="4" fill="'+(m.k==='s'?'#d9695a':'#5b8fd6')+'"><title>'+esc(m.n)+' · día '+m.t+'</title></circle>';});
- x.ctr.forEach(function(c){if(c.t<=LEN)g+='<circle cx="'+X(c.t)+'" cy="'+Y(c.y)+'" r="3.6" fill="#e2ae55" stroke="#000" stroke-opacity=".3"><title>'+c.y+' L · '+c.f+'</title></circle>';});
+ x.ctr.forEach(function(c){if(c.t<=LEN)g+='<circle cx="'+X(c.t)+'" cy="'+Y(c.y)+'" r="3.6" fill="#e2ae55" stroke="#000" stroke-opacity=".3"><title>'+c.y+' L · '+esc(c.f)+'</title></circle>';});
  return '<svg class="ws" viewBox="0 0 '+W0+' '+H+'" role="img" aria-label="Curva de lactancia">'+g+'</svg><p class="sub" style="margin:2px 0 0">Verde: curva de Wood · amarillo: controles reales · azul: inseminaciones · rojo: problemas de salud</p>';}
 
 function cowCard(x,T){
@@ -117,7 +117,7 @@ function pastCard(a,x,T){
  [0,100,200,305].forEach(function(d){g+='<text x="'+X(d)+'" y="'+(H-6)+'" text-anchor="middle">'+d+'</text>';});
  L.forEach(function(l,i){var col=l.cur?'#3aa66b':PC[i%PC.length],n=l.cur?'Actual':String(i+1);
   if(l.p&&l.dur>0){var pts='',t,e=Math.min(l.dur,LEN);for(t=1;t<=e;t+=4)pts+=X(t).toFixed(1)+','+Y(W(l.p,t)).toFixed(1)+' ';g+='<polyline fill="none" stroke="'+col+'" stroke-width="'+(l.cur?2.6:1.8)+'" points="'+pts+'"/>';}
-  l.ctr.forEach(function(c){if(c.t<=LEN)g+='<circle cx="'+X(c.t)+'" cy="'+Y(c.y)+'" r="2.4" fill="'+col+'"><title>Lactancia '+n+': '+c.y+' L · '+c.f+'</title></circle>';});
+  l.ctr.forEach(function(c){if(c.t<=LEN)g+='<circle cx="'+X(c.t)+'" cy="'+Y(c.y)+'" r="2.4" fill="'+col+'"><title>Lactancia '+n+': '+c.y+' L · '+esc(c.f)+'</title></circle>';});
   rows+='<tr><td><s style="background:'+col+'"></s>'+n+'</td><td>'+fmtN(l.s)+'</td><td>'+esc(l.fin)+'</td><td>'+(l.dur>0?l.dur:'—')+'</td><td>'+l.ctr.length+'</td><td>'+(l.pk?nf1.format(l.pk)+' (día '+l.pt+')':'—')+'</td><td>'+(l.ctr.length?nf1.format(l.av):'—')+'</td><td>'+(l.tot?nf0.format(l.tot):'—')+'</td></tr>';});
  return '<div class="card" id="wp"><h2>Lactancias de esta vaca</h2><p class="sub">Resumen de cada lactancia a partir de sus partos y controles de leche. Los controles se conservan en la hoja de vida; el total es estimado con la curva de Wood.</p><svg class="ws" viewBox="0 0 '+W0+' '+H+'" role="img" aria-label="Curvas de las lactancias de la vaca">'+g+'</svg><div class="wt"><table><thead><tr><th>Lactancia</th><th>Inicio</th><th>Cierre</th><th>Días</th><th>Controles</th><th>Pico (L/día)</th><th>Promedio</th><th>Total est. (L)</th></tr></thead><tbody>'+rows+'</tbody></table></div></div>';}
 

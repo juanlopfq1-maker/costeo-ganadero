@@ -11,10 +11,10 @@ function iso(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)
 function sz(n){return n>1048576?(n/1048576).toFixed(1).replace('.',',')+' MB':Math.max(1,Math.round(n/1024))+' KB';}
 function ani(id){return H.A().filter(function(x){return x.id===id;})[0];}
 function sec(a){var m=a.gpdf;
- return '<div class="gpdf" data-aid="'+a.id+'" style="margin-top:12px;border-top:1px solid var(--line);padding-top:10px"><h3 style="margin-top:0">Informe en PDF</h3>'+
- (m?'<p class="sub" style="margin:0 0 8px">'+esc(m.n)+' · '+sz(m.s)+' · subido '+esc(m.f.split('-').reverse().join('/'))+'</p><div class="row"><button type="button" class="btn sm" data-gpv="'+a.id+'">Ver</button><button type="button" class="btn sm" data-gpd="'+a.id+'">Descargar</button><button type="button" class="btn sm" data-gpu="1">Reemplazar</button><button type="button" class="btn dng sm" data-gpx="'+a.id+'">Quitar</button></div>'
+ return '<div class="gpdf" data-aid="'+esc(a.id)+'" style="margin-top:12px;border-top:1px solid var(--line);padding-top:10px"><h3 style="margin-top:0">Informe en PDF</h3>'+
+ (m?'<p class="sub" style="margin:0 0 8px">'+esc(m.n)+' · '+sz(m.s)+' · subido '+esc(m.f.split('-').reverse().join('/'))+'</p><div class="row"><button type="button" class="btn sm" data-gpv="'+esc(a.id)+'">Ver</button><button type="button" class="btn sm" data-gpd="'+esc(a.id)+'">Descargar</button><button type="button" class="btn sm" data-gpu="1">Reemplazar</button><button type="button" class="btn dng sm" data-gpx="'+esc(a.id)+'">Quitar</button></div>'
   :'<p class="none" style="margin:0 0 8px">Sube el PDF que te entregó el laboratorio. Queda guardado en este dispositivo.</p><button type="button" class="btn sm" data-gpu="1">+ Subir PDF</button>')+
- '<input id="gpf" data-aid="'+a.id+'" type="file" accept="application/pdf,.pdf" hidden></div>';}
+ '<input id="gpf" data-aid="'+esc(a.id)+'" type="file" accept="application/pdf,.pdf" hidden></div>';}
 window.__hw=function(s,AA,S){if(prev)prev(s,AA,S);
  var a=S&&S.sel?ani(S.sel):null;if(!a)return;
  var card=[].filter.call(s.querySelectorAll('#det .card'),function(c){var h=c.querySelector(':scope>h2');return h&&h.textContent.indexOf('Análisis genómico')===0;})[0];
