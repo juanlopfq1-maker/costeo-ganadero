@@ -52,8 +52,12 @@ function draw(){var old=document.getElementById('ppM');if(old)old.remove();var L
  o.addEventListener('click',function(ev){var b=ev.target.closest('button');if(ev.target===o||(b&&b.dataset.c)){o.remove();return;}if(!b)return;if(b.dataset.r){var x=load().filter(function(z){return z.id===b.dataset.r;})[0];if(x&&restore(x)!==false){if(document.getElementById('ppM'))draw();}}else if(b.dataset.e){var nube=load().filter(function(e){return e.kind==='finca'&&e.data&&e.data.sync_fid&&e.data.sync_rol==='dueno';});if(confirm('¿Vaciar la papelera? Esto ya no se puede deshacer.'+(nube.length?'\n\nLas fincas que están en la papelera también se borrarán de la nube, con todos sus datos y para sus colaboradores.':''))){if(nube.length){var q=fz.delQ();nube.forEach(function(e){if(q.indexOf(e.data.sync_fid)<0)q.push(e.data.sync_fid);});fz.setDelQ(q);}store([]);draw();cnt();if(nube.length&&window.__sync&&window.__sync.now)window.__sync.now();}}});
  o.addEventListener('keydown',function(ev){if(ev.key==='Escape')o.remove();});document.body.appendChild(o);var x=document.getElementById('ppX');if(x)x.focus();}
 var pb;function cnt(){if(pb)pb.textContent='Papelera ('+load().length+')';}
+// Finca que ya se eliminó desde otro dispositivo: la copia local pasa a la Papelera. gone = ya no existe en la nube.
+window.__papFinca=function(id,gone){var meta=fz.list().filter(function(f){return f.id===id;})[0];if(!meta)return false;var data=fz.snap(id);
+ if(gone)['sync_fid','sync_rol','sync_perm','sync_last'].forEach(function(k){delete data[k];});
+ var L=load();L.push({id:uid(),ts:Date.now(),fid:id,key:'',kind:'finca',meta:meta,data:data,label:'Finca "'+meta.n+'" completa'});try{store(L);}catch(x){return false;}return true;};
 function delFinca(){if(fz.list().length<2){alert('No puedes eliminar tu única finca. Crea otra primero.');return;}
- var id=fz.act(),n=fz.name();if(!confirm('¿Eliminar la finca "'+n+'" con todos sus animales y datos de este dispositivo?\n\nQueda en la Papelera para restaurarla. Si vacías la Papelera, se borra también de la nube.'))return;
+ var id=fz.act(),n=fz.name();if(!confirm('¿Eliminar la finca "'+n+'" con todos sus animales y datos de este dispositivo?\n\nDejará de aparecer en tu cuenta, en todos tus dispositivos. Queda en la Papelera para restaurarla; si vacías la Papelera se borra definitivamente.'))return;
  var e={id:uid(),ts:Date.now(),fid:id,key:'',kind:'finca',meta:fz.list().filter(function(f){return f.id===id;})[0],data:fz.snap(id),label:'Finca "'+n+'" completa'};
  var L=load();L.push(e);try{store(L);}catch(x){alert('No hay espacio para guardarla en la Papelera, por eso no se eliminó.');return;}
  fz.del(id);cnt();}
