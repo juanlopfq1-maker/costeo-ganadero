@@ -82,7 +82,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Archivo",system
 #syncToast{position:fixed;left:50%;transform:translateX(-50%);bottom:84px;z-index:120;background:var(--ink);color:var(--bg);padding:9px 14px;border-radius:10px;font-size:.88rem;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90vw;text-align:center}
 #syncToast.show{opacity:1}
 </style>
-<script src="fincas.js?v=12"></script>
+<script src="fincas.js?v=13"></script>
 <script>
 // Cuenta y sincronización: localStorage <-> Supabase. Lo local manda (funciona sin internet); gana el cambio más reciente.
 (function(){
@@ -234,6 +234,22 @@ async function purgeQ(mem){var P=window.__fz;if(!P)return mem;var q=P.delQ();if(
  for(var c of q){var x=mem.filter(function(y){return y.finca_id===c;})[0];if(!x||x.rol!=='dueno'||lk.indexOf(c)>=0){if(!x)gone[c]=1;continue;}
   var d=await sb.from('fincas').delete().eq('id',c);if(d.error)keep.push(c);else gone[c]=1;}
  P.setDelQ(keep);return mem.filter(function(y){return !gone[y.finca_id];});}
+// Fincas eliminadas: el dueño deja una marca en la nube para que no vuelvan a aparecer al iniciar sesión ni en otro dispositivo.
+// Devuelve las membresías que siguen activas, o null si hubo que quitar una finca de este dispositivo (se recarga).
+async function marcas(mem,fn){var P=window.__fz;if(!P)return mem;var q=P.marks(),mine={};mem.forEach(function(x){if(x.rol==='dueno')mine[x.finca_id]=1;});
+ for(var c in q){if(!mine[c])continue;var u=await sb.from('datos').upsert({finca_id:c,clave:'eliminada_v1',valor:q[c],updated_at:new Date().toISOString()});if(!u.error){var now=P.marks();if(now[c]===q[c]){delete now[c];P.setMarks(now);}}}
+ var r=await sb.from('datos').select('finca_id,valor').eq('clave','eliminada_v1');if(r.error)return mem;
+ var del={};(r.data||[]).forEach(function(d){del[d.finca_id]=d.valor===true;});Object.keys(q).forEach(function(c){del[c]=q[c];});
+ Object.keys(del).forEach(function(c){P.hide(c,del[c]?1:0);});
+ var live=mem.filter(function(x){return !del[x.finca_id];}),have={};mem.forEach(function(x){have[x.finca_id]=1;});
+ var out=P.list().filter(function(f){var c=P.peek(f.id,'sync_fid');return c&&(del[c]||!have[c]);});
+ // una finca sin su copia en la nube se vuelve a enlazar por nombre (adoptAll) si hay otra igual
+ out=out.filter(function(f){var c=P.peek(f.id,'sync_fid');return del[c]||!live.some(function(x){return fn[x.finca_id]===f.n&&P.linked().indexOf(x.finca_id)<0&&P.hidden().indexOf(x.finca_id)<0;});});
+ if(!out.length)return live;
+ if(out.length===P.list().length){var l=live.filter(function(x){return fn[x.finca_id]&&P.linked().indexOf(x.finca_id)<0;})[0];if(l){var nid=P.adopt(fn[l.finca_id],l.finca_id,l.rol);P.poke(nid,'sync_perm',JSON.stringify(l.permisos||{}));}}
+ var n=0;out.forEach(function(f){var c=P.peek(f.id,'sync_fid'),ro=P.peek(f.id,'sync_rol');if((ro||'dueno')==='dueno'&&!(window.__papFinca&&window.__papFinca(f.id,!have[c])))return;P.drop(f.id);n++;});
+ if(!n)return live;
+ dirty={};try{sessionStorage.setItem('sync_toast','Se quitó de este dispositivo una finca que ya no está en tu cuenta.');sessionStorage.setItem('lp_skip','1');}catch(e){}location.reload();return null;}
 async function connect(){if(busy||!sb)return;busy=true;try{await connect1();}catch(e){toast(err(e));}finally{busy=false;ui();}}
 async function connect1(){
  sess=(await sb.auth.getSession()).data.session;
@@ -247,11 +263,14 @@ async function connect1(){
  var lk=ls.getItem('sync_fid'),pk=lk&&m.data.filter(function(x){return x.finca_id===lk;})[0];
  var fn={},fr=await sb.from('fincas').select('id,nombre');if(!fr.error)(fr.data||[]).forEach(function(x){fn[x.id]=x.nombre;});
  m.data=await purgeQ(m.data);
+ if(!fr.error){m.data=await marcas(m.data,fn);if(!m.data)return;lk=ls.getItem('sync_fid');pk=lk&&m.data.filter(function(x){return x.finca_id===lk;})[0];}
  if(!pk&&window.__fz){var oth=window.__fz.linked().concat(window.__fz.hidden()),un=m.data.filter(function(x){return oth.indexOf(x.finca_id)<0&&!(fn[x.finca_id]&&window.__fz.isHidN(fn[x.finca_id]));}),nmx=window.__fz.name();
   pk=un.filter(function(x){return fn[x.finca_id]===nmx;})[0]||(window.__fz.isDef()?un[0]:null);
   if(!pk&&!window.__fz.isDef()){var cr=await sb.rpc('crear_finca',{nombre:nmx});if(cr.error){toast(err(cr.error));return;}pk={finca_id:cr.data,rol:'dueno'};}}
  else if(!pk)pk=m.data[0];
  if(pk){fid=pk.finca_id;rol=pk.rol;}else{fid=rol=null;ls.removeItem('sync_fid');ls.removeItem('sync_rol');ls.removeItem('sync_perm');showGate('finca');return;}
+ // La finca inicial de un dispositivo se llama "Finca Triángulo": al enlazarla con otra finca de la cuenta toma el nombre de esa.
+ var ren=false;if(window.__fz&&window.__fz.isDef()&&window.__fz.name()==='Finca Triángulo'&&fn[fid]&&fn[fid]!=='Finca Triángulo'){window.__fz.rename(fn[fid]);ren=true;}
  var hadP=ls.getItem('sync_perm')!==null,pOld=(ls.getItem('sync_rol')||'')+'|'+(ls.getItem('sync_perm')||'{}'),pNew=JSON.stringify(pk.permisos||{});
  rawSet.call(ls,'sync_fid',fid);rawSet.call(ls,'sync_rol',rol);rawSet.call(ls,'sync_perm',pNew);
  var pChg=hadP&&pOld!==rol+'|'+pNew;
@@ -260,13 +279,13 @@ async function connect1(){
  var adp=adoptAll(m.data,fn);
  var r=await sb.from('datos').select('clave,valor,updated_at').eq('finca_id',fid),changed=false,seen={};
  if(r.error){toast('No se pudo sincronizar. Se reintentará.');return;}
- r.data.forEach(function(d){seen[d.clave]=1;var t=Date.parse(d.updated_at);
+ r.data.forEach(function(d){if(d.clave==='eliminada_v1')return;seen[d.clave]=1;var t=Date.parse(d.updated_at);
   if(t>ts(d.clave)){var v=d.valor;if(ts(d.clave)>(Date.parse(ls.getItem('sync_last'))||0)){try{v=mergeV(d.clave,JSON.parse(ls.getItem(d.clave)),d.valor);}catch(e){}}
    rawSet.call(ls,d.clave,JSON.stringify(v));rawSet.call(ls,'ts_'+d.clave,v===d.valor?d.updated_at:new Date().toISOString());changed=true;}
   else if(t<ts(d.clave)){if(t>(Date.parse(ls.getItem('sync_last'))||0)){try{rawSet.call(ls,d.clave,JSON.stringify(mergeV(d.clave,d.valor,JSON.parse(ls.getItem(d.clave)))));changed=true;}catch(e){}}dirty[d.clave]=1;}});
  wkeys().forEach(function(k){if(!seen[k]&&ls.getItem(k)!==null){if(!ts(k))rawSet.call(ls,'ts_'+k,new Date().toISOString());dirty[k]=1;}});
  await syncOthers();
- if(changed||adp||pChg){stamp();try{sessionStorage.setItem('sync_toast',pChg?'Tus permisos en esta finca cambiaron.':'Datos actualizados desde la nube.');if(land&&land.hidden)sessionStorage.setItem('lp_skip','1');}catch(e){}location.reload();return;}
+ if(changed||adp||pChg||ren){stamp();try{sessionStorage.setItem('sync_toast',pChg?'Tus permisos en esta finca cambiaron.':'Datos actualizados desde la nube.');if(land&&land.hidden)sessionStorage.setItem('lp_skip','1');}catch(e){}location.reload();return;}
  await push();}
 window.__sync={now:function(){return connect();},sb:function(){return sb;},fid:function(){return fid;},rol:function(){return rol;},online:function(){return !!sb&&navigator.onLine&&!!sess;},err:err,toast:toast};
 function drawDlg(){var s=signed(),h='';
@@ -1453,7 +1472,7 @@ buildInputs();buildDebts();render();onScroll();
 <script src="genpdf.js?v=2"></script>
 <script src="traslados.js?v=5"></script>
 <script src="menu.js?v=12"></script>
-<script src="papelera.js?v=8"></script>
+<script src="papelera.js?v=9"></script>
 <script src="resumen.js?v=8"></script>
 <script src="inventario.js?v=9"></script>
 <script src="entregas.js?v=3"></script>
