@@ -82,7 +82,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Archivo",system
 #syncToast{position:fixed;left:50%;transform:translateX(-50%);bottom:84px;z-index:120;background:var(--ink);color:var(--bg);padding:9px 14px;border-radius:10px;font-size:.88rem;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90vw;text-align:center}
 #syncToast.show{opacity:1}
 </style>
-<script src="fincas.js?v=13"></script>
+<script src="fincas.js?v=14"></script>
 <script>
 // Cuenta y sincronización: localStorage <-> Supabase. Lo local manda (funciona sin internet); gana el cambio más reciente.
 (function(){
@@ -98,6 +98,12 @@ function wkeys(){return K.filter(function(k){return lvl(k)>=2;});}
 function ids(v,o){o=o||{};if(Array.isArray(v))v.forEach(function(x){ids(x,o);});else if(v&&typeof v==='object'){if(v.id!=null)o[JSON.stringify(v.id)]=1;Object.keys(v).forEach(function(k){if(v[k]&&typeof v[k]==='object')ids(v[k],o);});}return o;}
 function borra(a,b){if(Array.isArray(a)&&Array.isArray(b)&&b.length<a.length)return true;var n=ids(b),o=ids(a);return Object.keys(o).some(function(k){return !n[k];});}
 var t0load=Date.now(),blk=0;
+// Formulario a medio llenar: mientras lo haya no se traen cambios de la nube (traerlos recarga la app y borraría lo escrito).
+var edited=[];
+document.addEventListener('input',function(e){var t=e.composedPath?e.composedPath()[0]:e.target;if(t&&t.closest&&t.closest('form')&&edited.indexOf(t)<0)edited.push(t);},true);
+function formBusy(){var a=document.activeElement;while(a&&a.shadowRoot&&a.shadowRoot.activeElement)a=a.shadowRoot.activeElement;
+ if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return true;if(document.querySelector('dialog[open],#ppM'))return true;
+ edited=edited.filter(function(x){return x.isConnected;});return edited.some(function(x){return x.value!==''&&x.getClientRects().length>0;});}
 function bloqueo(m){toast(m);if(Date.now()-t0load<4000||blk)return;blk=1;try{sessionStorage.setItem('sync_toast',m);sessionStorage.setItem('lp_skip','1');}catch(e){}setTimeout(function(){location.reload();},1600);}
 window.__perm={G:G,rol:function(){return ls.getItem('sync_rol')||'';},p:function(){return pj(ls.getItem('sync_perm'));},
  nivel:function(g){if(this.rol()!=='trabajador')return 2;var v=this.p()[g];return v==='editar'?2:v==='ver'?1:0;},
@@ -125,20 +131,32 @@ function ui(){if(!chip)return;var s=signed(),on=navigator.onLine,l=!s?'Iniciar s
 Storage.prototype.setItem=function(k,v){if(this===ls&&K.indexOf(k)>=0&&ls.getItem('sync_rol')==='trabajador'){var cur=ls.getItem(k);if(cur===v)return;
   if(lvl(k)<2)return bloqueo(lvl(k)?'Solo puedes ver esta sección. El cambio no se guardó.':'No tienes acceso a esta sección.');
   if(cur!==null&&!window.__perm.eliminar()){try{if(borra(JSON.parse(cur),JSON.parse(v)))return bloqueo('No tienes permiso para eliminar registros. El cambio no se guardó.');}catch(e){}}}
+ if(this===ls&&K.indexOf(k)>=0&&ls.getItem(k)===v)return;
  if(this===ls&&K.indexOf(k)>=0){var o=null;try{o=ls.getItem(k);if(o!==null)JSON.parse(o);}catch(e){try{rawSet.call(ls,k+'__corrupto',o);}catch(x){}toast('Un dato estaba dañado; guardé una copia aparte.');}}
  try{rawSet.call(this,k,v);}catch(e){toast('NO SE GUARDÓ: el almacenamiento está lleno.');throw e;}if(this===ls&&K.indexOf(k)>=0){rawSet.call(ls,'ts_'+k,new Date().toISOString());dirty[k]=1;clearTimeout(timer);timer=setTimeout(push,1500);ui();}};
-function wipe(){if(window.__fz)window.__fz.wipeAll();K.forEach(function(k){ls.removeItem(k);ls.removeItem('ts_'+k);});['sync_fid','sync_rol','sync_perm','sync_last'].forEach(function(k){ls.removeItem(k);});dirty={};}
-async function push(){if(!fid||!navigator.onLine||!sb)return;var fail=false,merged=false,denied=0;
+function wipe(){if(window.__fz)window.__fz.wipeAll();K.forEach(function(k){ls.removeItem(k);ls.removeItem('ts_'+k);ls.removeItem('srv_'+k);});['sync_fid','sync_rol','sync_perm','sync_last'].forEach(function(k){ls.removeItem(k);});dirty={};}
+// Una sola sincronización a la vez: dos a la par confundían la subida propia con un cambio de otro dispositivo.
+var cola=Promise.resolve();
+function enTurno(f){var p=cola.then(f,f);cola=p.catch(function(){});return p;}
+function push(){return enTurno(push1);}
+async function push1(){if(!fid||!navigator.onLine||!sb)return;var fail=false,wait=false,recarga='';
  try{for(var k of Object.keys(dirty)){if(wkeys().indexOf(k)<0){delete dirty[k];continue;}
-  var v;try{v=JSON.parse(ls.getItem(k));}catch(e){delete dirty[k];continue;}
   var sl=Date.parse(ls.getItem('sync_last'))||0,q=await sb.from('datos').select('valor,updated_at').eq('finca_id',fid).eq('clave',k).maybeSingle();
   if(q.error){fail=true;break;}
-  if(q.data&&Array.isArray(v)&&Array.isArray(q.data.valor)&&Date.parse(q.data.updated_at)>sl){v=mergeV(k,v,q.data.valor);rawSet.call(ls,k,JSON.stringify(v));merged=true;}
-  var t0=ls.getItem('ts_'+k),r=await sb.from('datos').upsert({finca_id:fid,clave:k,valor:v,updated_at:t0||new Date().toISOString()});
-  if(r.error){if(r.error.code==='42501'||/permiso|row-level/i.test(r.error.message||'')){delete dirty[k];if(q.data){rawSet.call(ls,k,JSON.stringify(q.data.valor));rawSet.call(ls,'ts_'+k,q.data.updated_at);}merged=true;denied=1;continue;}fail=true;break;}if(ls.getItem('ts_'+k)===t0)delete dirty[k];}
+  // Lo local se lee después de consultar la nube: así entra lo que se registró mientras tanto.
+  var x=cruzar(k,q.data,ls.getItem(k),ls.getItem('ts_'+k),ls.getItem('srv_'+k),fid,sl);
+  if(x.val!==undefined&&formBusy()){wait=true;continue;}
+  poner(function(n,v){rawSet.call(ls,n,v);},k,x);
+  if(x.val!==undefined){recarga='Se unieron cambios de otro dispositivo.';break;}
+  if(!x.up){delete dirty[k];continue;}
+  var v;try{v=JSON.parse(ls.getItem(k));}catch(e){delete dirty[k];continue;}
+  if(!ls.getItem('ts_'+k))rawSet.call(ls,'ts_'+k,new Date().toISOString());
+  var t0=ls.getItem('ts_'+k),r=await sb.from('datos').upsert({finca_id:fid,clave:k,valor:v,updated_at:t0});
+  if(r.error){if(r.error.code==='42501'||/permiso|row-level/i.test(r.error.message||'')){if(formBusy()){wait=true;continue;}delete dirty[k];if(q.data){rawSet.call(ls,k,JSON.stringify(q.data.valor));rawSet.call(ls,'ts_'+k,q.data.updated_at);rawSet.call(ls,'srv_'+k,marca(fid,k,q.data));}recarga='Un cambio no se guardó porque no tienes permiso. Se dejó como estaba.';break;}fail=true;break;}
+  rawSet.call(ls,'srv_'+k,marca(fid,k,{valor:v,updated_at:t0}));if(ls.getItem('ts_'+k)===t0)delete dirty[k];}
  }catch(e){fail=true;}
- if(fail){clearTimeout(timer);timer=setTimeout(push,30000);}else if(!npend())stamp();
- if(merged&&!fail){try{sessionStorage.setItem('sync_toast',denied?'Un cambio no se guardó porque no tienes permiso. Se dejó como estaba.':'Se unieron cambios de otro dispositivo.');sessionStorage.setItem('lp_skip','1');}catch(e){}location.reload();return;}
+ if(recarga){try{sessionStorage.setItem('sync_toast',recarga);sessionStorage.setItem('lp_skip','1');}catch(e){}location.reload();return;}
+ if(fail||wait){clearTimeout(timer);timer=setTimeout(push,fail?30000:5000);}else if(!npend())stamp();
  ui();}
 function inert(on){Array.prototype.forEach.call(document.body.children,function(e){if(e!==gate&&e!==land&&e!==chip&&e!==dlg&&e!==toastEl)e.inert=on||!!(land&&!land.hidden);});}
 function hideGate(){if(!gate||gate.hidden)return;gate.hidden=true;if(land)land.hidden=true;inert(false);if(chip)chip.hidden=false;}
@@ -205,14 +223,36 @@ async function submitGate(ev){ev.preventDefault();var em=($('#gE',gate)||{}).val
   else if(step==='newpass'){r=await sb.auth.updateUser({password:pw});if(r.error)throw r.error;toast('Clave actualizada.');await connect();}
  }catch(e){var g=$('#gGo',gate);if(g){g.disabled=false;g.textContent=old;}msgSet(err(e));}}
 function applyRole(){if(window.__permApply)window.__permApply();}
-function mergeV(k,l,r){if(!Array.isArray(l)||!Array.isArray(r))return r;
- if(k===W){var m={};r.forEach(function(x){m[x.a+'|'+x.f]=1;});return r.concat(l.filter(function(x){return x&&!m[x.a+'|'+x.f];}));}
- var ok=function(a){return a.every(function(x){return x&&x.id!=null;});};if(!ok(l)||!ok(r))return r;
- var mp={};l.forEach(function(x){mp[x.id]=x;});
- var out=r.map(function(x){var y=mp[x.id];if(!y)return x;delete mp[x.id];var o=Object.assign({},y,x),ids={},ev=[];
+// Comparación sin importar el orden de las llaves (la nube las devuelve en otro orden).
+function st(v){if(Array.isArray(v))return '['+v.map(st).join(',')+']';if(v&&typeof v==='object')return '{'+Object.keys(v).sort().map(function(k){return JSON.stringify(k)+':'+st(v[k]);}).join(',')+'}';return JSON.stringify(v);}
+function rid(k,x){return x&&(k===W?x.a+'|'+x.f:x.id);}
+function huella(x){var o=Object.assign({},x);delete o.ev;var s=st(o),h=0;for(var i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;return h;}
+// Lo último que este dispositivo vio en la nube para una clave: finca, hora y huella de cada registro.
+function marca(f,k,d){var h={};if(Array.isArray(d.valor))d.valor.forEach(function(x){var i=rid(k,x);if(i!=null)h[i]=huella(x);});return JSON.stringify({f:f,t:Date.parse(d.updated_at),h:h});}
+// Une lo local (l) con la nube (r). En cada registro gana lo local si se tocó aquí desde la última vez; si no, la nube.
+function mergeV(k,h,l,r,localNuevo){var ok=function(a){return Array.isArray(a)&&a.every(function(x){return rid(k,x)!=null;});};
+ if(!ok(l)||!ok(r))return localNuevo?l:r;
+ var mp={};l.forEach(function(x){mp[rid(k,x)]=x;});
+ var out=r.map(function(x){var i=rid(k,x),y=mp[i];if(!y)return x;delete mp[i];
+  var mio=!h||h[i]!==huella(y),a=mio?y:x,b=mio?x:y,o=Object.assign({},b,a),ids={},ev=[];
   (x.ev||[]).concat(y.ev||[]).forEach(function(e){if(e&&!ids[e.id]){ids[e.id]=1;ev.push(e);}});if(x.ev||y.ev)o.ev=ev;
-  if(x.plan||y.plan)o.plan=Object.assign({},y.plan,x.plan);if(!x.gen&&y.gen)o.gen=y.gen;return o;});
+  if(x.plan||y.plan)o.plan=Object.assign({},b.plan,a.plan);if(!a.gen&&b.gen)o.gen=b.gen;return o;});
  Object.keys(mp).forEach(function(i){out.push(mp[i]);});return out;}
+// Decide qué hacer con una clave: val = hay que cambiar lo local; up = hay que subirlo.
+function cruzar(k,d,raw,tsl,m,f,sl){if(!d)return {up:raw!==null};
+ var L,M=null;try{if(raw!==null)L=JSON.parse(raw);}catch(e){}try{M=JSON.parse(m);}catch(e){}if(M&&M.f!==f)M=null;
+ var srv=marca(f,k,d),t=Date.parse(d.updated_at),tl=Date.parse(tsl)||0,nube={val:d.valor,ts:d.updated_at,srv:srv,up:false};
+ if(L===undefined)return nube;
+ if(st(L)===st(d.valor))return {ts:d.updated_at,srv:srv,up:false};
+ // Sin marca (datos de antes de este cambio) se decide por las horas, como antes.
+ var cambioNube=M?t!==M.t:(t>tl||t>sl),pendiente=M?tl!==M.t:(t>tl?tl>sl:true);
+ if(!cambioNube)return {up:pendiente};
+ if(!pendiente)return nube;
+ var v=mergeV(k,M&&M.h,L,d.valor,tl>t);
+ if(st(v)===st(d.valor))return nube;
+ if(st(v)===st(L))return {srv:srv,up:true};
+ return {val:v,ts:new Date().toISOString(),srv:srv,up:true};}
+function poner(set,k,x){if(x.val!==undefined)set(k,JSON.stringify(x.val));if(x.ts)set('ts_'+k,x.ts);if(x.srv)set('srv_'+k,x.srv);}
 function adoptAll(mem,fn){var P=window.__fz,n=0;if(!P)return 0;var ids=mem.map(function(x){return x.finca_id;});
  // Una finca eliminada en este dispositivo no vuelve: tampoco sus copias en la nube con el mismo nombre (pasa cuando se creó dos veces).
  var lk0=P.linked();mem.forEach(function(x){if(lk0.indexOf(x.finca_id)<0&&fn[x.finca_id]&&P.isHidN(fn[x.finca_id]))P.hide(x.finca_id,1);});
@@ -222,12 +262,13 @@ function adoptAll(mem,fn){var P=window.__fz,n=0;if(!P)return 0;var ids=mem.map(f
 async function syncOthers(){var P=window.__fz;if(!P)return;var act=P.act();
  for(var f of P.list()){if(f.id===act)continue;var cid=P.peek(f.id,'sync_fid');if(!cid)continue;
   try{var fr0=P.peek(f.id,'sync_rol'),fp0=pj(P.peek(f.id,'sync_perm')),ks=K.filter(function(k){return lvlOf(k,fr0,fp0)>=1;}),wk=K.filter(function(k){return lvlOf(k,fr0,fp0)>=2;}),r=await sb.from('datos').select('clave,valor,updated_at').eq('finca_id',cid);if(r.error)continue;
-   var sl=Date.parse(P.peek(f.id,'sync_last'))||0,seen={},up=[],T=function(k){return Date.parse(P.peek(f.id,'ts_'+k))||0;},get=function(k){try{return JSON.parse(P.peek(f.id,k));}catch(e){return null;}};
-   r.data.forEach(function(d){if(ks.indexOf(d.clave)<0)return;seen[d.clave]=1;var t=Date.parse(d.updated_at),l=T(d.clave),loc=get(d.clave),v;
-    if(t>l){v=(l>sl&&loc)?mergeV(d.clave,loc,d.valor):d.valor;P.poke(f.id,d.clave,JSON.stringify(v));P.poke(f.id,'ts_'+d.clave,v===d.valor?d.updated_at:new Date().toISOString());if(v!==d.valor)up.push(d.clave);}
-    else if(t<l){v=(t>sl&&loc)?mergeV(d.clave,d.valor,loc):loc;if(v!==loc)P.poke(f.id,d.clave,JSON.stringify(v));up.push(d.clave);}});
-   ks.forEach(function(k){if(!seen[k]&&P.peek(f.id,k)!==null){if(!T(k))P.poke(f.id,'ts_'+k,new Date().toISOString());up.push(k);}});
-   var ok=true;for(var k of up){var v=get(k);if(v==null||wk.indexOf(k)<0)continue;var u=await sb.from('datos').upsert({finca_id:cid,clave:k,valor:v,updated_at:P.peek(f.id,'ts_'+k)});if(u.error){ok=false;break;}}
+   var sl=Date.parse(P.peek(f.id,'sync_last'))||0,seen={},up=[],set=function(n,v){P.poke(f.id,n,v);};
+   r.data.forEach(function(d){if(ks.indexOf(d.clave)<0)return;seen[d.clave]=1;
+    var x=cruzar(d.clave,d,P.peek(f.id,d.clave),P.peek(f.id,'ts_'+d.clave),P.peek(f.id,'srv_'+d.clave),cid,sl);poner(set,d.clave,x);if(x.up)up.push(d.clave);});
+   ks.forEach(function(k){if(!seen[k]&&P.peek(f.id,k)!==null)up.push(k);});
+   var ok=true;for(var k of up){var v;try{v=JSON.parse(P.peek(f.id,k));}catch(e){continue;}if(v==null||wk.indexOf(k)<0)continue;
+    if(!P.peek(f.id,'ts_'+k))P.poke(f.id,'ts_'+k,new Date().toISOString());var t0=P.peek(f.id,'ts_'+k),u=await sb.from('datos').upsert({finca_id:cid,clave:k,valor:v,updated_at:t0});if(u.error){ok=false;break;}
+    P.poke(f.id,'srv_'+k,marca(cid,k,{valor:v,updated_at:t0}));}
    if(ok)P.poke(f.id,'sync_last',new Date().toISOString());}catch(e){}}}
 // Fincas que el dueño eliminó y sacó de la papelera: se borran de la nube (con sus datos). Si falla, se reintenta en la próxima sincronización.
 async function purgeQ(mem){var P=window.__fz;if(!P)return mem;var q=P.delQ();if(!q.length)return mem;var lk=P.linked(),keep=[],gone={};
@@ -250,7 +291,7 @@ async function marcas(mem,fn){var P=window.__fz;if(!P)return mem;var q=P.marks()
  var n=0;out.forEach(function(f){var c=P.peek(f.id,'sync_fid'),ro=P.peek(f.id,'sync_rol');if((ro||'dueno')==='dueno'&&!(window.__papFinca&&window.__papFinca(f.id,!have[c])))return;P.drop(f.id);n++;});
  if(!n)return live;
  dirty={};try{sessionStorage.setItem('sync_toast','Se quitó de este dispositivo una finca que ya no está en tu cuenta.');sessionStorage.setItem('lp_skip','1');}catch(e){}location.reload();return null;}
-async function connect(){if(busy||!sb)return;busy=true;try{await connect1();}catch(e){toast(err(e));}finally{busy=false;ui();}}
+async function connect(){if(busy||!sb)return;busy=true;try{await enTurno(connect1);}catch(e){toast(err(e));}finally{busy=false;ui();}}
 async function connect1(){
  sess=(await sb.auth.getSession()).data.session;
  if(!sess){fid=rol=null;if(!(hasToken()&&!navigator.onLine)&&!guest())showGate('in');return;}
@@ -274,19 +315,20 @@ async function connect1(){
  var hadP=ls.getItem('sync_perm')!==null,pOld=(ls.getItem('sync_rol')||'')+'|'+(ls.getItem('sync_perm')||'{}'),pNew=JSON.stringify(pk.permisos||{});
  rawSet.call(ls,'sync_fid',fid);rawSet.call(ls,'sync_rol',rol);rawSet.call(ls,'sync_perm',pNew);
  var pChg=hadP&&pOld!==rol+'|'+pNew;
- if(rol==='trabajador')K.forEach(function(k){if(lvl(k)<1&&ls.getItem(k)!==null){ls.removeItem(k);ls.removeItem('ts_'+k);delete dirty[k];pChg=true;}});
+ if(rol==='trabajador')K.forEach(function(k){if(lvl(k)<1&&ls.getItem(k)!==null){ls.removeItem(k);ls.removeItem('ts_'+k);ls.removeItem('srv_'+k);delete dirty[k];pChg=true;}});
  hideGate();applyRole();
  var adp=adoptAll(m.data,fn);
+ await syncOthers();
  var r=await sb.from('datos').select('clave,valor,updated_at').eq('finca_id',fid),changed=false,seen={};
  if(r.error){toast('No se pudo sincronizar. Se reintentará.');return;}
- r.data.forEach(function(d){if(d.clave==='eliminada_v1')return;seen[d.clave]=1;var t=Date.parse(d.updated_at);
-  if(t>ts(d.clave)){var v=d.valor;if(ts(d.clave)>(Date.parse(ls.getItem('sync_last'))||0)){try{v=mergeV(d.clave,JSON.parse(ls.getItem(d.clave)),d.valor);}catch(e){}}
-   rawSet.call(ls,d.clave,JSON.stringify(v));rawSet.call(ls,'ts_'+d.clave,v===d.valor?d.updated_at:new Date().toISOString());changed=true;}
-  else if(t<ts(d.clave)){if(t>(Date.parse(ls.getItem('sync_last'))||0)){try{rawSet.call(ls,d.clave,JSON.stringify(mergeV(d.clave,d.valor,JSON.parse(ls.getItem(d.clave)))));changed=true;}catch(e){}}dirty[d.clave]=1;}});
+ var sl=Date.parse(ls.getItem('sync_last'))||0,hold=!(adp||pChg||ren)&&formBusy();
+ r.data.forEach(function(d){if(d.clave==='eliminada_v1')return;seen[d.clave]=1;var k=d.clave;
+  var x=cruzar(k,d,ls.getItem(k),ls.getItem('ts_'+k),ls.getItem('srv_'+k),fid,sl);if(x.up)dirty[k]=1;
+  if(x.val!==undefined){if(hold)return;changed=true;}
+  poner(function(n,v){rawSet.call(ls,n,v);},k,x);});
  wkeys().forEach(function(k){if(!seen[k]&&ls.getItem(k)!==null){if(!ts(k))rawSet.call(ls,'ts_'+k,new Date().toISOString());dirty[k]=1;}});
- await syncOthers();
  if(changed||adp||pChg||ren){stamp();try{sessionStorage.setItem('sync_toast',pChg?'Tus permisos en esta finca cambiaron.':'Datos actualizados desde la nube.');if(land&&land.hidden)sessionStorage.setItem('lp_skip','1');}catch(e){}location.reload();return;}
- await push();}
+ await push1();}
 window.__sync={now:function(){return connect();},sb:function(){return sb;},fid:function(){return fid;},rol:function(){return rol;},online:function(){return !!sb&&navigator.onLine&&!!sess;},err:err,toast:toast};
 function drawDlg(){var s=signed(),h='';
  if(!s){h='<h3>Sin sesión</h3><p>'+(guest()?'Estás usando la app sin cuenta: tus datos solo están en este dispositivo.':'Inicia sesión para guardar tus datos en la nube.')+'</p><button class="pri" id="dIn" type="button">Iniciar sesión o crear cuenta</button><button id="dX" type="button">Cerrar</button>';}
