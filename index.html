@@ -254,7 +254,7 @@ async function connect(){if(busy||!sb)return;busy=true;try{await connect1();}cat
 async function connect1(){
  sess=(await sb.auth.getSession()).data.session;
  if(!sess){fid=rol=null;if(!(hasToken()&&!navigator.onLine)&&!guest())showGate('in');return;}
- var uid=ls.getItem('sync_uid');if(uid&&uid!==sess.user.id){if(npend()&&!confirm('Hay cambios sin subir de otra cuenta en este dispositivo. Si sigues, se borrarán. ¿Continuar?')){await sb.auth.signOut();return;}wipe();}
+ var uid=ls.getItem('sync_uid');if(uid&&uid!==sess.user.id){if(npend()&&!confirm('Hay cambios sin subir de otra cuenta en este dispositivo. Si sigues, se borrarán. ¿Continuar?')){await sb.auth.signOut();return;}wipe();if(window.__gpdfWipe)await window.__gpdfWipe();}
  rawSet.call(ls,'sync_uid',sess.user.id);rawSet.call(ls,'sync_email',sess.user.email||'');
  fid=ls.getItem('sync_fid');rol=ls.getItem('sync_rol');
  if(!navigator.onLine){hideGate();applyRole();return;}
@@ -300,7 +300,7 @@ function drawDlg(){var s=signed(),h='';
  on('dX',function(){dlg.close();});on('dIn',function(){showGate('in');});
  on('dSync',async function(){await connect();drawDlg();});on('dPerm',function(){dlg.close();window.__permPanel();});
  on('dOut',async function(){if(npend()&&!confirm('Hay cambios sin subir. Si cierras sesión ahora seguirán guardados en este dispositivo. ¿Cerrar sesión?'))return;await sb.auth.signOut();sess=null;fid=rol=null;showGate('in');});
- on('dWipe',async function(){if(!confirm('Se borrarán los datos de este dispositivo (los de la nube se conservan). ¿Continuar?'))return;await sb.auth.signOut();wipe();ls.removeItem('sync_uid');ls.removeItem('sync_email');location.reload();});
+ on('dWipe',async function(){if(!confirm('Se borrarán los datos de este dispositivo (los de la nube se conservan). ¿Continuar?'))return;await sb.auth.signOut();wipe();if(window.__gpdfWipe)await window.__gpdfWipe();ls.removeItem('sync_uid');ls.removeItem('sync_email');location.reload();});
  }
 addEventListener('DOMContentLoaded',function(){
  chip=document.createElement('button');chip.id='syncBtn';chip.type='button';
@@ -1469,7 +1469,7 @@ buildInputs();buildDebts();render();onScroll();
 <script src="animales.js?v=25"></script>
 <script src="wood.js?v=11"></script>
 <script src="crias.js?v=15"></script>
-<script src="genpdf.js?v=2"></script>
+<script src="genpdf.js?v=3"></script>
 <script src="traslados.js?v=5"></script>
 <script src="menu.js?v=12"></script>
 <script src="papelera.js?v=9"></script>
